@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "config_ap.h"
+#include "../usb_net/usb_net.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -34,6 +35,7 @@ constexpr const char* _tag                   = "Badge-ConfigAp";
 constexpr const char* _ap_ssid_prefix        = "M5StopWatch";
 constexpr const char* _ap_url                = "http://192.168.4.1";
 constexpr EventBits_t _exit_requested_bit    = BIT0;
+constexpr TickType_t _exit_poll_interval     = pdMS_TO_TICKS(10);
 constexpr std::size_t _max_upload_size_bytes = 2 * 1024 * 1024;
 constexpr const char* _json_content_type     = "application/json";
 
@@ -107,8 +109,8 @@ std::string make_ap_ssid()
 
 class Session {
 public:
-    Session(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks)
-        : _on_log(onLog), _callbacks(callbacks)
+    Session(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks, const Options& options)
+        : _on_log(onLog), _callbacks(callbacks), _options(options)
     {
     }
 
@@ -125,14 +127,35 @@ public:
             return false;
         }
 
-        if (!start_access_point() || !start_web_server()) {
+        if ((_options.wifiEnabled && !start_access_point()) || !start_web_server()) {
             stop();
             return false;
         }
 
-        log("Connect to Wi-Fi: " + _ssid + "\nAnd open page:\n" + std::string(_ap_url));
+        // The web server listens on every interface. USB is optional as long as the AP is up.
+        const bool usb_started = usb_net::start();
+        if (!usb_started && !_options.wifiEnabled) {
+            log("USB failed to start");
+            stop();
+            return false;
+        }
 
-        xEventGroupWaitBits(_event_group, _exit_requested_bit, pdTRUE, pdFALSE, portMAX_DELAY);
+        std::string message;
+        if (_options.wifiEnabled) {
+            message = "Connect to Wi-Fi: " + _ssid + "\nAnd open page:\n" + std::string(_ap_url) + "\n";
+        }
+        if (usb_started) {
+            message += (_options.wifiEnabled ? "Or connect USB and open:\n" : "Connect USB and open:\n") +
+                       std::string(usb_net::Url) + "\n";
+        }
+        log(message + "Press a button to exit");
+
+        while (!(xEventGroupWaitBits(_event_group, _exit_requested_bit, pdTRUE, pdFALSE, _exit_poll_interval) &
+                 _exit_requested_bit)) {
+            if (_options.shouldExit && _options.shouldExit()) {
+                break;
+            }
+        }
 
         stop();
 
@@ -317,6 +340,8 @@ private:
             _server = nullptr;
         }
 
+        usb_net::stop();
+
         if (_dns_server) {
             _dns_server->Stop();
             _dns_server.reset();
@@ -369,7 +394,7 @@ private:
     {
         std::string json = "{";
         json += "\"apSsid\":\"" + std::string(apSsid) + "\",";
-        json += "\"apUrl\":\"" + std::string(_ap_url) + "\",";
+        json += "\"apUrl\":\"" + std::string(apSsid.empty() ? "" : _ap_url) + "\",";
         json += "\"slotCount\":" + std::to_string(state.slotCount) + ",";
         json += "\"activeSlot\":" + std::to_string(state.activeSlot) + ",";
         json += "\"slots\":[";
@@ -557,6 +582,7 @@ private:
     EventGroupHandle_t _event_group = nullptr;
     std::function<void(std::string_view)> _on_log;
     Callbacks _callbacks;
+    Options _options;
     std::string _ssid;
     std::unique_ptr<DnsServer> _dns_server;
     esp_netif_t* _ap_netif = nullptr;
@@ -564,9 +590,9 @@ private:
 
 }  // namespace
 
-bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks)
+bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks, const Options& options)
 {
-    return Session(onLog, callbacks).run();
+    return Session(onLog, callbacks, options).run();
 }
 
 }  // namespace badge::config_ap

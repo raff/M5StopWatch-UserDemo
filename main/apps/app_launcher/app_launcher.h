@@ -18,6 +18,8 @@ public:
     void onLauncherDestroy() override;
 
 private:
+    bool resumeLastApp();
+
     std::unique_ptr<view::LauncherView> _view;
     bool _is_first_open = true;
     int _last_app_id    = -1;

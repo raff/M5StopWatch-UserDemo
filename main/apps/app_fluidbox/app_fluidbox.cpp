@@ -10,6 +10,7 @@
 #include <hal/hal.h>
 #include <mooncake_log.h>
 #include <esp_timer.h>
+#include <mutex>
 #include <new>
 
 namespace cfg = fluidbox_config;
@@ -185,6 +186,10 @@ void AppFluidBox::renderFrame()
 {
     auto& hal     = GetHAL();
     auto& display = hal.getDisplay();
+
+    // An alarm is on screen, and it does not redraw what is painted over it.
+    std::unique_lock overlay(hal.overlayMutex(), std::try_to_lock);
+    if (!overlay) return;
 
     hal.beginDisplayFrame();
     if (_fluid_ready) {

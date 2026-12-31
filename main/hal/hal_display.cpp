@@ -317,6 +317,38 @@ int Hal::getBackLightBrightness(bool loadFromSettings)
     return _bl_brightness;
 }
 
+void Hal::setWatchFaceAutoRotate(bool enabled, bool saveToSettings)
+{
+    _watch_face_auto_rotate = enabled;
+    if (saveToSettings) {
+        Settings settings(std::string(Hal::SettingsNs), true);
+        settings.SetBool("wf_rotate", enabled);
+        mclog::tagInfo(_tag, "watch face auto rotate saved to settings: {}", enabled);
+    }
+}
+
+void Hal::setWatchFaceIndex(int index)
+{
+    Settings settings(std::string(Hal::SettingsNs), true);
+    settings.SetInt("wf_index", index);
+}
+
+int Hal::getWatchFaceIndex()
+{
+    Settings settings(std::string(Hal::SettingsNs), false);
+    return settings.GetInt("wf_index", 0);
+}
+
+bool Hal::getWatchFaceAutoRotate(bool loadFromSettings)
+{
+    if (loadFromSettings) {
+        Settings settings(std::string(Hal::SettingsNs), false);
+        _watch_face_auto_rotate = settings.GetBool("wf_rotate", true);
+        mclog::tagInfo(_tag, "watch face auto rotate loaded from settings: {}", _watch_face_auto_rotate);
+    }
+    return _watch_face_auto_rotate;
+}
+
 void Hal::showBootLogo()
 {
     const auto started = millis();

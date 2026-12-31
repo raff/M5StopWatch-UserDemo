@@ -30,10 +30,23 @@ public:
     void openDateTime(Action action);
 
 private:
-    enum class Page { Menu, Brightness, Volume, Button, Wifi, About, Time, YearMonth, Day, TouchTest };
+    enum class Page {
+        Menu,
+        Brightness,
+        Volume,
+        Button,
+        Wifi,
+        WatchFace,
+        Badge,
+        About,
+        Time,
+        YearMonth,
+        Day,
+        TouchTest
+    };
     static constexpr int16_t StripRows = 16;
     static constexpr int CommandCount  = 48;
-    static constexpr int HitCount      = 10;
+    static constexpr int HitCount      = 13;
 
     void open(Page page);
     void cancelTouch();
@@ -78,6 +91,8 @@ private:
     uint32_t _last_wifi_poll = 0;
     Hal::ButtonConfig _button_config{};
     Hal::ButtonConfig _applied_config{};
+    bool _watch_face_auto_rotate = true;
+    bool _badge_edit_over_wifi   = true;
     uint32_t _about_progress     = 0;
     uint32_t _next_progress_tick = 0;
     int _pending_burst_steps     = 0;

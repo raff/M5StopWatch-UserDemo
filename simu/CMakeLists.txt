@@ -63,6 +63,8 @@ set(fft_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../main/apps/app_fft")
 set(badge_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../main/apps/app_badge")
 set(alarm_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../main/apps/app_alarm_clock")
 set(setup_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../main/apps/app_setup")
+set(counter_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../main/apps/app_counter")
+set(countdown_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../main/apps/app_countdown")
 set(watch_face_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../main/apps/app_watch_face")
 set(lucky_wheel_app_dir "${CMAKE_CURRENT_SOURCE_DIR}/../main/apps/app_lucky_wheel")
 target_sources(m5gfx_cpp_simulator PRIVATE
@@ -84,6 +86,13 @@ target_sources(m5gfx_cpp_simulator PRIVATE
     "${setup_app_dir}/view/about.cpp"
     "${setup_app_dir}/view/datetime.cpp"
     "${setup_app_dir}/view/touch_grid.cpp"
+    "${counter_app_dir}/app_counter.cpp"
+    "${counter_app_dir}/view/view.cpp"
+    "${countdown_app_dir}/app_countdown.cpp"
+    "${countdown_app_dir}/model/hourglass.cpp"
+    "${countdown_app_dir}/view/countdown_view.cpp"
+    "${countdown_app_dir}/view/hourglass_surface.cpp"
+    "${countdown_app_dir}/view/setup_view.cpp"
     "${lucky_wheel_app_dir}/app_lucky_wheel.cpp"
     "${lucky_wheel_app_dir}/view/selection.cpp"
     "${lucky_wheel_app_dir}/view/wheel.cpp"
@@ -115,6 +124,8 @@ target_include_directories(m5gfx_cpp_simulator PRIVATE
     "${alarm_app_dir}"
     "${setup_app_dir}"
     "${watch_face_app_dir}"
+    "${counter_app_dir}"
+    "${countdown_app_dir}"
     "${lucky_wheel_app_dir}"
     "${CMAKE_CURRENT_SOURCE_DIR}/../main/hal"
     "${CMAKE_CURRENT_SOURCE_DIR}/../main/hal/boot_logo"

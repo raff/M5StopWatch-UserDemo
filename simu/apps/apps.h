@@ -7,6 +7,8 @@
 #include "app_launcher/app_launcher.h"
 #include <app_watch_face.h>
 #include "app_stopwatch/app_stopwatch.h"
+#include <app_counter.h>
+#include <app_countdown.h>
 #include <app_setup.h>
 #include <app_imu.h>
 #include <app_fft.h>
