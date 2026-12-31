@@ -317,6 +317,18 @@ int Hal::getBackLightBrightness(bool loadFromSettings)
     return _bl_brightness;
 }
 
+void Hal::setWatchFaceIndex(int index)
+{
+    Settings settings(std::string(Hal::SettingsNs), true);
+    settings.SetInt("wf_index", index);
+}
+
+int Hal::getWatchFaceIndex()
+{
+    Settings settings(std::string(Hal::SettingsNs), false);
+    return settings.GetInt("wf_index", 0);
+}
+
 void Hal::showBootLogo()
 {
     const auto started = millis();

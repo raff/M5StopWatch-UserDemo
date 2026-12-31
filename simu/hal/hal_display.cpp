@@ -202,6 +202,16 @@ Hal::TouchPoint Hal::getTouchPoint()
     return tp;
 }
 
+void Hal::setWatchFaceIndex(int index)
+{
+    _watch_face_index = index;
+}
+
+int Hal::getWatchFaceIndex()
+{
+    return _watch_face_index;
+}
+
 void Hal::showBootLogo()
 {
     const auto started = millis();

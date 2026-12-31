@@ -219,6 +219,10 @@ public:
     void setButtonConfig(ButtonConfig config, bool saveToSettings = false);
     const ButtonConfig& getButtonConfig(bool loadFromSettings = false);
 
+    /* ------------------------------- Watch Face ------------------------------- */
+    void setWatchFaceIndex(int index);
+    int getWatchFaceIndex();
+
     /* ---------------------------------- Wi-Fi --------------------------------- */
     using WifiMode   = stopwatch::WifiMode;
     using WifiStatus = stopwatch::WifiStatus;
@@ -246,8 +250,9 @@ private:
     TimeHms _time_hms;
     bool _time_hms_initialized = false;
     ButtonConfig _btn_config;
-    int _bl_brightness = 80;
-    int _spk_volume    = 60;
+    int _watch_face_index = 0;
+    int _bl_brightness    = 80;
+    int _spk_volume       = 60;
 
     void display_init();
     void showBootLogo();

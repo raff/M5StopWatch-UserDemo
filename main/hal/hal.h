@@ -215,6 +215,10 @@ public:
     void setButtonConfig(ButtonConfig config, bool saveToSettings = false);
     const ButtonConfig& getButtonConfig(bool loadFromSettings = false);
 
+    /* ------------------------------- Watch Face ------------------------------- */
+    void setWatchFaceIndex(int index);
+    int getWatchFaceIndex();
+
     /* ---------------------------------- Wi-Fi --------------------------------- */
     using WifiMode   = stopwatch::WifiMode;
     using WifiStatus = stopwatch::WifiStatus;
