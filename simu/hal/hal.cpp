@@ -150,16 +150,13 @@ bool Hal::loadBadgeImage(mcui::render::OwnedSurface&, mcui::render::PixelFormat,
     return false;
 }
 
-void Hal::startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog)
+bool Hal::startBadgeEditMode(std::function<void(std::string_view)> onLog, std::function<bool()> shouldExit)
 {
-    onLog("start badge edit mode via AP");
-    delay(500);
-    onLog("badge edit mode started");
-    delay(500);
-    onLog("ready to receive badge image");
-    delay(500);
-    onLog("reboot in 3 seconds to apply new badge");
-    delay(500);
+    onLog("Connect to Wi-Fi: M5StopWatch-0000\nAnd open page:\nhttp://192.168.4.1\nPress a button to exit");
+    while (!shouldExit()) {
+        delay(10);
+    }
+    return true;
 }
 
 bool Hal::shouldShowGuide()

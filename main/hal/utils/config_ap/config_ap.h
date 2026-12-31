@@ -45,6 +45,11 @@ struct Callbacks {
     DeleteHandler onDelete;
 };
 
-bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks);
+/**
+ * Blocks until the page or shouldExit ends the session. shouldExit is polled from the calling task. Returns false if it
+ * could not start.
+ */
+bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks,
+         const std::function<bool()>& shouldExit);
 
 }  // namespace badge::config_ap

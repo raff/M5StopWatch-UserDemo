@@ -10,6 +10,8 @@
 #include <mooncake_log.h>
 #include <memory>
 
+static constexpr uint32_t EditorErrorMs = 2500;
+
 AppBadge::AppBadge()
 {
     setAppInfo().name = "Badge";
@@ -46,7 +48,26 @@ void AppBadge::onRunning()
     if (_badge_view->update()) {
         mclog::info("start badge edit mode");
         _badge_view->showEditorMessage("");
-        GetHAL().startBadgeEditModeViaAp([&](std::string_view message) { _badge_view->showEditorMessage(message); });
+        // The editor blocks this loop, so it polls the input itself. A click asks before closing the editor, holding
+        // both buttons leaves the app right away.
+        bool go_home = false;
+        const bool started =
+            GetHAL().startBadgeEditMode([&](std::string_view message) { _badge_view->showEditorMessage(message); },
+                                        [&] {
+                                            const auto key = _key_manager->update();
+                                            go_home        = key == input::KeyEvent::GoHome;
+                                            if (!go_home && key != input::KeyEvent::None) {
+                                                _badge_view->toggleExitDialog();
+                                            }
+                                            return go_home || _badge_view->update();
+                                        });
+        if (!started) {
+            GetHAL().delay(EditorErrorMs);
+        }
+        if (go_home) {
+            close();
+            return;
+        }
         _badge_view->loadImage();
     }
 }
