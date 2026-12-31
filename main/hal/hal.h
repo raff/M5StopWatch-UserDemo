@@ -215,6 +215,10 @@ public:
     void setButtonConfig(ButtonConfig config, bool saveToSettings = false);
     const ButtonConfig& getButtonConfig(bool loadFromSettings = false);
 
+    /* ------------------------------- Watch Face ------------------------------- */
+    void setWatchFaceAutoRotate(bool enabled, bool saveToSettings = false);
+    bool getWatchFaceAutoRotate(bool loadFromSettings = false);
+
     /* ---------------------------------- Wi-Fi --------------------------------- */
     using WifiMode   = stopwatch::WifiMode;
     using WifiStatus = stopwatch::WifiStatus;
@@ -247,6 +251,7 @@ private:
     std::atomic_bool _imu_requested{false};
     std::atomic_bool _input_fallback{false};
     ButtonConfig _btn_config;
+    bool _watch_face_auto_rotate = true;
     AudioSpectrumFrame _audio_spectrum;
     int _bl_brightness = 80;
     int _spk_volume    = 80;
