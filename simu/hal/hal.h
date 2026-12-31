@@ -234,6 +234,9 @@ public:
 
     /* ---------------------------------- Badge --------------------------------- */
     bool loadBadgeImage(mcui::render::OwnedSurface& image, mcui::render::PixelFormat format, int direction);
+    /** Off: the badge editor is only reachable over USB. */
+    void setBadgeEditOverWifi(bool enabled);
+    bool getBadgeEditOverWifi();
     /** Blocks until the editor is closed. shouldExit is polled from the calling task. False if it could not start. */
     bool startBadgeEditMode(std::function<void(std::string_view)> onLog, std::function<bool()> shouldExit);
 
@@ -252,6 +255,7 @@ private:
     bool _time_hms_initialized = false;
     ButtonConfig _btn_config;
     bool _watch_face_auto_rotate = true;
+    bool _badge_edit_over_wifi   = true;
     int _bl_brightness           = 80;
     int _spk_volume              = 60;
 

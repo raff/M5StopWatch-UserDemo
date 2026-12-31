@@ -228,6 +228,9 @@ public:
 
     /* ---------------------------------- Badge --------------------------------- */
     bool loadBadgeImage(mcui::render::OwnedSurface& image, mcui::render::PixelFormat format, int direction);
+    /** Off: the badge editor is only reachable over USB. */
+    void setBadgeEditOverWifi(bool enabled);
+    bool getBadgeEditOverWifi();
     /** Blocks until the editor is closed. shouldExit is polled from the calling task. False if it could not start. */
     bool startBadgeEditMode(std::function<void(std::string_view)> onLog, std::function<bool()> shouldExit);
 

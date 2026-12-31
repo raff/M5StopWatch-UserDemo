@@ -109,9 +109,8 @@ std::string make_ap_ssid()
 
 class Session {
 public:
-    Session(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks,
-            const std::function<bool()>& shouldExit)
-        : _on_log(onLog), _callbacks(callbacks), _should_exit(shouldExit)
+    Session(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks, const Options& options)
+        : _on_log(onLog), _callbacks(callbacks), _options(options)
     {
     }
 
@@ -128,21 +127,32 @@ public:
             return false;
         }
 
-        if (!start_access_point() || !start_web_server()) {
+        if ((_options.wifiEnabled && !start_access_point()) || !start_web_server()) {
             stop();
             return false;
         }
 
-        std::string message = "Connect to Wi-Fi: " + _ssid + "\nAnd open page:\n" + std::string(_ap_url);
-        // The web server listens on every interface. USB is optional, the AP works without it.
-        if (usb_net::start()) {
-            message += "\nOr connect USB and open:\n" + std::string(usb_net::Url);
+        // The web server listens on every interface. USB is optional as long as the AP is up.
+        const bool usb_started = usb_net::start();
+        if (!usb_started && !_options.wifiEnabled) {
+            log("USB failed to start");
+            stop();
+            return false;
         }
-        log(message + "\nPress a button to exit");
+
+        std::string message;
+        if (_options.wifiEnabled) {
+            message = "Connect to Wi-Fi: " + _ssid + "\nAnd open page:\n" + std::string(_ap_url) + "\n";
+        }
+        if (usb_started) {
+            message += (_options.wifiEnabled ? "Or connect USB and open:\n" : "Connect USB and open:\n") +
+                       std::string(usb_net::Url) + "\n";
+        }
+        log(message + "Press a button to exit");
 
         while (!(xEventGroupWaitBits(_event_group, _exit_requested_bit, pdTRUE, pdFALSE, _exit_poll_interval) &
                  _exit_requested_bit)) {
-            if (_should_exit && _should_exit()) {
+            if (_options.shouldExit && _options.shouldExit()) {
                 break;
             }
         }
@@ -384,7 +394,7 @@ private:
     {
         std::string json = "{";
         json += "\"apSsid\":\"" + std::string(apSsid) + "\",";
-        json += "\"apUrl\":\"" + std::string(_ap_url) + "\",";
+        json += "\"apUrl\":\"" + std::string(apSsid.empty() ? "" : _ap_url) + "\",";
         json += "\"slotCount\":" + std::to_string(state.slotCount) + ",";
         json += "\"activeSlot\":" + std::to_string(state.activeSlot) + ",";
         json += "\"slots\":[";
@@ -572,7 +582,7 @@ private:
     EventGroupHandle_t _event_group = nullptr;
     std::function<void(std::string_view)> _on_log;
     Callbacks _callbacks;
-    std::function<bool()> _should_exit;
+    Options _options;
     std::string _ssid;
     std::unique_ptr<DnsServer> _dns_server;
     esp_netif_t* _ap_netif = nullptr;
@@ -580,10 +590,9 @@ private:
 
 }  // namespace
 
-bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks,
-         const std::function<bool()>& shouldExit)
+bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks, const Options& options)
 {
-    return Session(onLog, callbacks, shouldExit).run();
+    return Session(onLog, callbacks, options).run();
 }
 
 }  // namespace badge::config_ap

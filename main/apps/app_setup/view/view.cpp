@@ -31,6 +31,7 @@ constexpr auto SliderId            = HashId("settings-level");
 constexpr auto OkId                = HashId("settings-ok");
 constexpr auto WifiSwitchId        = HashId("settings-wifi-enabled");
 constexpr auto AutoRotateSwitchId  = HashId("settings-watch-face-auto-rotate");
+constexpr auto BadgeWifiSwitchId   = HashId("settings-badge-edit-over-wifi");
 constexpr auto TouchTestOkId       = HashId("settings-touch-test-ok");
 constexpr int16_t ButtonWidth      = 374;
 constexpr int16_t MenuButtonHeight = 119;
@@ -221,6 +222,8 @@ void SettingsView::open(Page page)
         _button_config = _applied_config = hal.getButtonConfig();
     } else if (page == Page::WatchFace) {
         _watch_face_auto_rotate = hal.getWatchFaceAutoRotate(true);
+    } else if (page == Page::Badge) {
+        _badge_edit_over_wifi = hal.getBadgeEditOverWifi();
     } else if (page == Page::Wifi) {
         _wifi_status    = hal.getWifiStatus();
         _last_wifi_poll = hal.millis();
@@ -459,10 +462,10 @@ SettingsView::Action SettingsView::drawMenu(PageBuilder& page)
 {
     struct MenuGroup {
         const char* title;
-        std::array<const char*, 5> items;
+        std::array<const char*, 6> items;
     };
     const std::array menu{
-        MenuGroup{"Device", {"Brightness", "Volume", "Button", "Wi-Fi", "Watch Face"}},
+        MenuGroup{"Device", {"Brightness", "Volume", "Button", "Wi-Fi", "Watch Face", "Badge"}},
         MenuGroup{"Time & Date", {"Set Time", "Set Date", nullptr}},
         MenuGroup{"Firmware", {_version.c_str(), nullptr, nullptr}},
         MenuGroup{"Diagnostics", {GetHAL().supportsMultiTouch() ? "Touch Test" : nullptr, nullptr, nullptr}}};
@@ -512,12 +515,15 @@ SettingsView::Action SettingsView::drawMenu(PageBuilder& page)
             open(Page::WatchFace);
             break;
         case 5:
-            return Action::SetTime;
+            open(Page::Badge);
+            break;
         case 6:
-            return Action::SetDate;
+            return Action::SetTime;
         case 7:
-            return Action::Version;
+            return Action::SetDate;
         case 8:
+            return Action::Version;
+        case 9:
             open(Page::TouchTest);
             break;
         default:
@@ -634,16 +640,17 @@ bool SettingsView::drawDevice(PageBuilder& page, mcui::render::Canvas& canvas)
             if (row.second == &_button_config.sfxEnabled) page.Spacer(63);
         }
         page.Spacer(343 - PressOverflow - 276);
-    } else if (_page == Page::WatchFace) {
-        label(canvas, 1120, centered_box(_caps.width, 52, ButtonWidth, 40), "Watch Face", LauncherTitleFont, White,
-              true);
+    } else if (_page == Page::WatchFace || _page == Page::Badge) {
+        const bool badge = _page == Page::Badge;
+        label(canvas, 1120, centered_box(_caps.width, 52, ButtonWidth, 40), badge ? "Badge" : "Watch Face",
+              LauncherTitleFont, White, true);
         page.Spacer(178);
         page.HStack({.gap = 0, .height = 44}, [&] {
             page.Spacer(_caps.width / 2 - 151);
-            page.Label({.text = "Auto Rotate", .width = 222, .height = 44});
-            page.Switch({.id     = AutoRotateSwitchId,
-                         .value  = Binding<bool>::FromPointer(&_watch_face_auto_rotate),
-                         .width  = 80,
+            page.Label({.text = badge ? "Edit over Wi-Fi" : "Auto Rotate", .width = 222, .height = 44});
+            page.Switch({.id    = badge ? BadgeWifiSwitchId : AutoRotateSwitchId,
+                         .value = Binding<bool>::FromPointer(badge ? &_badge_edit_over_wifi : &_watch_face_auto_rotate),
+                         .width = 80,
                          .height = 44});
         });
         page.Spacer(343 - PressOverflow - 222);
@@ -696,6 +703,8 @@ void SettingsView::applyDeviceSetting(bool save)
     } else if (_page == Page::WatchFace) {
         // The watch face reads the flag when it opens, so only the confirmed value matters.
         if (save) hal.setWatchFaceAutoRotate(_watch_face_auto_rotate, true);
+    } else if (_page == Page::Badge) {
+        if (save) hal.setBadgeEditOverWifi(_badge_edit_over_wifi);
     } else if (save || _applied_level != int(_level)) {
         if (_page == Page::Brightness)
             hal.setBackLightBrightness(int(_level), save);

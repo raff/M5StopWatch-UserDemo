@@ -30,6 +30,8 @@ While the Badge app is in edit mode the watch is also a USB network adapter (CDC
 
 The USB serial port is not available while in edit mode. It comes back when edit mode is closed, so close it before running `idf.py flash`.
 
+To leave edit mode press either button on the watch and confirm, or use **Done** on the page. Holding both buttons leaves the Badge app right away. Turn off **Settings → Device → Badge → Edit over Wi-Fi** to edit over USB only, without starting the watch's open Wi-Fi network.
+
 ## FluidBox Integration
 With genuine thanks to [omiya-bonsai](https://github.com/omiya-bonsai) for the open-source "FluidBox" fluid simulation demo for the M5Stack Stopwatch.
 Incorporated into the *M5StopWatch-UserDemo* project by [Simon J. Stuart](https://github.com/LK-Simon)

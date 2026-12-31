@@ -45,11 +45,12 @@ struct Callbacks {
     DeleteHandler onDelete;
 };
 
-/**
- * Blocks until the page or shouldExit ends the session. shouldExit is polled from the calling task. Returns false if it
- * could not start.
- */
-bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks,
-         const std::function<bool()>& shouldExit);
+struct Options {
+    bool wifiEnabled = true;           // Off: USB only, no access point is started.
+    std::function<bool()> shouldExit;  // Polled from the calling task while the editor is open.
+};
+
+/** Blocks until the page or shouldExit ends the session. Returns false if it could not start. */
+bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks, const Options& options);
 
 }  // namespace badge::config_ap

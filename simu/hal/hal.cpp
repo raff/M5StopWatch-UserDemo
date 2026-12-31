@@ -150,9 +150,25 @@ bool Hal::loadBadgeImage(mcui::render::OwnedSurface&, mcui::render::PixelFormat,
     return false;
 }
 
+void Hal::setBadgeEditOverWifi(bool enabled)
+{
+    _badge_edit_over_wifi = enabled;
+}
+
+bool Hal::getBadgeEditOverWifi()
+{
+    return _badge_edit_over_wifi;
+}
+
 bool Hal::startBadgeEditMode(std::function<void(std::string_view)> onLog, std::function<bool()> shouldExit)
 {
-    onLog("Connect to Wi-Fi: M5StopWatch-0000\nAnd open page:\nhttp://192.168.4.1\nPress a button to exit");
+    std::string message;
+    if (_badge_edit_over_wifi) {
+        message = "Connect to Wi-Fi: M5StopWatch-0000\nAnd open page:\nhttp://192.168.4.1\nOr connect USB and open:\n";
+    } else {
+        message = "Connect USB and open:\n";
+    }
+    onLog(message + "http://192.168.7.1\nPress a button to exit");
     while (!shouldExit()) {
         delay(10);
     }
