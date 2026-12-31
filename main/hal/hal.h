@@ -9,6 +9,7 @@
 #include <hal/wifi_status.h>
 #include <apps/common/common.h>
 #include <memory>
+#include <mutex>
 #include <cstdint>
 #include <string>
 #include <functional>
@@ -137,6 +138,11 @@ public:
     {
         _mooncake_frame_overwritten = true;
     }
+    /** Held while an alarm takes over the screen. Apps that draw from their own task must skip frames meanwhile. */
+    std::mutex& overlayMutex()
+    {
+        return _overlay_mutex;
+    }
     // The foreground owner uses a consumed invalidation to cancel any pending touch.
     bool refreshMooncakeFrameIfNeeded(mcui::render::Compositor& compositor);
     void runDisplayProbe();
@@ -230,6 +236,7 @@ public:
     bool shouldShowGuide();
 
 private:
+    std::mutex _overlay_mutex;
     bool _mooncake_frame_overwritten             = false;
     static constexpr std::string_view SettingsNs = "system";
 

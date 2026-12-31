@@ -7,9 +7,11 @@
 
 #include "../model/alarm_clock.h"
 #include <array>
+#include <hal/hal.h>
 #include <mooncake_ui/core/behaviors.h>
 #include <mooncake_ui/render/compositor.h>
 #include <mooncake_ui/render/software_rasterizer.h>
+#include <mutex>
 #include <vector>
 
 namespace view {
@@ -25,6 +27,8 @@ private:
 
     void render();
 
+    // Keeps apps that draw from their own task off the screen while this is shown.
+    const std::lock_guard<std::mutex> _overlay{GetHAL().overlayMutex()};
     const mcui::render::DisplayCaps _caps;
     const mcui::render::Rect _button_bounds;
     std::array<char, 8> _time{};
