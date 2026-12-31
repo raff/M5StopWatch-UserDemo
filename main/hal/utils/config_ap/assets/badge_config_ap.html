@@ -179,6 +179,11 @@
       padding-top: 100%;
     }
 
+    .crop-frame.drop-target {
+      outline: 3px dashed var(--primary);
+      outline-offset: 4px;
+    }
+
     .crop-frame.dragging {
       cursor: grabbing;
     }
@@ -201,6 +206,12 @@
     .controls {
       display: grid;
       gap: 12px;
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
     }
 
     .file {
@@ -365,7 +376,8 @@
           </div>
 
           <div class="controls">
-            <input id="file" class="file" type="file" accept="image/*" />
+            <input id="file" class="file" type="file" accept="image/*" aria-describedby="fileHint" />
+            <p id="fileHint" class="hint">You can also paste an image or drop a file here.</p>
             <label>
               Zoom
               <input id="zoomRange" type="range" min="1" max="4" step="0.01" value="1" />
@@ -661,18 +673,60 @@
       setStatus('OK');
     }
 
-    fileInput.addEventListener('change', async () => {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) {
-        return;
-      }
-
+    async function openImage(file) {
       try {
         await loadSelectedImage(file);
         setStatus('Image loaded.');
+        return true;
       } catch (error) {
         setStatus('This browser cannot open that file. Try a PNG or JPEG image.', true);
+        return false;
+      }
+    }
+
+    // Shared by paste and drop. Returns false if there was no file to open.
+    function openTransferredImage(transfer) {
+      const files = Array.from((transfer && transfer.files) || []);
+      const file = files.find((candidate) => candidate.type.startsWith('image/')) || files[0];
+      if (!file || fileInput.disabled) {
+        return !!file;
+      }
+      // The picker would otherwise keep showing the name of an earlier file.
+      fileInput.value = '';
+      openImage(file);
+      return true;
+    }
+
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (file && !(await openImage(file))) {
         fileInput.value = '';
+      }
+    });
+
+    document.addEventListener('paste', (event) => {
+      if (openTransferredImage(event.clipboardData)) {
+        event.preventDefault();
+      } else {
+        setStatus('There is no image to paste.', true);
+      }
+    });
+
+    // Handled for the whole page: a file dropped outside a drop target would replace the page.
+    document.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      cropFrame.classList.add('drop-target');
+    });
+    document.addEventListener('dragleave', (event) => {
+      if (!event.relatedTarget) {
+        cropFrame.classList.remove('drop-target');
+      }
+    });
+    document.addEventListener('drop', (event) => {
+      event.preventDefault();
+      cropFrame.classList.remove('drop-target');
+      if (!openTransferredImage(event.dataTransfer)) {
+        setStatus('That is not an image file. For a picture on a web page, copy the image and paste it here.', true);
       }
     });
 
