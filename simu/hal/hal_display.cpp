@@ -212,3 +212,14 @@ void Hal::showBootLogo()
     }
     getDisplay().setAutoDisplay(false);
 }
+
+void Hal::setWatchFaceAutoRotate(bool enabled, bool saveToSettings)
+{
+    _watch_face_auto_rotate = enabled;
+    mclog::tagInfo(_tag, "set watch face auto rotate: {}, saveToSettings: {}", enabled, saveToSettings);
+}
+
+bool Hal::getWatchFaceAutoRotate(bool loadFromSettings)
+{
+    return _watch_face_auto_rotate;
+}
