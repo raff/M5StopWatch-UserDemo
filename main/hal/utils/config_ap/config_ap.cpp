@@ -35,6 +35,7 @@ constexpr const char* _tag                   = "Badge-ConfigAp";
 constexpr const char* _ap_ssid_prefix        = "M5StopWatch";
 constexpr const char* _ap_url                = "http://192.168.4.1";
 constexpr EventBits_t _exit_requested_bit    = BIT0;
+constexpr TickType_t _exit_poll_interval     = pdMS_TO_TICKS(10);
 constexpr std::size_t _max_upload_size_bytes = 2 * 1024 * 1024;
 constexpr const char* _json_content_type     = "application/json";
 
@@ -108,8 +109,9 @@ std::string make_ap_ssid()
 
 class Session {
 public:
-    Session(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks)
-        : _on_log(onLog), _callbacks(callbacks)
+    Session(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks,
+            const std::function<bool()>& shouldExit)
+        : _on_log(onLog), _callbacks(callbacks), _should_exit(shouldExit)
     {
     }
 
@@ -136,9 +138,14 @@ public:
         if (usb_net::start()) {
             message += "\nOr connect USB and open:\n" + std::string(usb_net::Url);
         }
-        log(message);
+        log(message + "\nPress a button to exit");
 
-        xEventGroupWaitBits(_event_group, _exit_requested_bit, pdTRUE, pdFALSE, portMAX_DELAY);
+        while (!(xEventGroupWaitBits(_event_group, _exit_requested_bit, pdTRUE, pdFALSE, _exit_poll_interval) &
+                 _exit_requested_bit)) {
+            if (_should_exit && _should_exit()) {
+                break;
+            }
+        }
 
         stop();
 
@@ -565,6 +572,7 @@ private:
     EventGroupHandle_t _event_group = nullptr;
     std::function<void(std::string_view)> _on_log;
     Callbacks _callbacks;
+    std::function<bool()> _should_exit;
     std::string _ssid;
     std::unique_ptr<DnsServer> _dns_server;
     esp_netif_t* _ap_netif = nullptr;
@@ -572,9 +580,10 @@ private:
 
 }  // namespace
 
-bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks)
+bool run(const std::function<void(std::string_view)>& onLog, const Callbacks& callbacks,
+         const std::function<bool()>& shouldExit)
 {
-    return Session(onLog, callbacks).run();
+    return Session(onLog, callbacks, shouldExit).run();
 }
 
 }  // namespace badge::config_ap

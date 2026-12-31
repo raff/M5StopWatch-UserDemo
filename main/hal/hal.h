@@ -228,7 +228,8 @@ public:
 
     /* ---------------------------------- Badge --------------------------------- */
     bool loadBadgeImage(mcui::render::OwnedSurface& image, mcui::render::PixelFormat format, int direction);
-    void startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog);
+    /** Blocks until the editor is closed. shouldExit is polled from the calling task. False if it could not start. */
+    bool startBadgeEditMode(std::function<void(std::string_view)> onLog, std::function<bool()> shouldExit);
 
     /* ---------------------------------- Guide --------------------------------- */
     bool shouldShowGuide();

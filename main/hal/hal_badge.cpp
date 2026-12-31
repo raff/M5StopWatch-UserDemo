@@ -407,24 +407,27 @@ bool Hal::loadBadgeImage(OwnedSurface& image, PixelFormat format, int direction)
     return false;
 }
 
-void Hal::startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog)
+bool Hal::startBadgeEditMode(std::function<void(std::string_view)> onLog, std::function<bool()> shouldExit)
 {
-    mclog::tagInfo(_tag, "start badge edit mode via AP");
+    mclog::tagInfo(_tag, "start badge edit mode");
 
     if (!ensure_badge_dir()) {
         if (onLog) {
             onLog("Failed to create badge storage directory");
         }
-        return;
+        return false;
     }
 
     wifi_enter_badge_ap();
-    badge::config_ap::run(onLog, {
-                                     .onUpload    = save_badge_upload,
-                                     .onGetState  = make_badge_state,
-                                     .onGetImage  = get_badge_image,
-                                     .onSetActive = set_active_badge_slot,
-                                     .onDelete    = delete_badge_slot,
-                                 });
+    const bool ok = badge::config_ap::run(onLog,
+                                          {
+                                              .onUpload    = save_badge_upload,
+                                              .onGetState  = make_badge_state,
+                                              .onGetImage  = get_badge_image,
+                                              .onSetActive = set_active_badge_slot,
+                                              .onDelete    = delete_badge_slot,
+                                          },
+                                          shouldExit);
     wifi_exit_badge_ap();
+    return ok;
 }
