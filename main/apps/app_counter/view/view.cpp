@@ -10,7 +10,6 @@
 #include <LauncherTitleFont.h>
 #include <UiCommissioner108.h>
 #include <UiMontserrat28.h>
-#include <UiMontserrat36.h>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -251,11 +250,13 @@ void CounterView::render()
     Canvas canvas(_list, screen);
     canvas.FillRect(1, screen, Black);
 
-    char text[16]{};
-    std::snprintf(text, sizeof(text), "%02d:%02d", _minute / 60, _minute % 60);
-    draw_centered(canvas, 23, cx, cy - 185, text, UiMontserrat36, Muted);
+    _clock.Update(_rasterizer, screen, _minute, _caps.format);
+    if (_clock.View().Valid()) {
+        canvas.BlitSurface(23, _clock.View(), _clock.Position(), _minute);
+    }
 
     // Hints next to the physical buttons.
+    char text[16]{};
     std::snprintf(text, sizeof(text), "-%d", _counter.step());
     draw_centered(canvas, 2, cx - 100, cy - 150, text, LauncherTitleFont, DownColor);
     std::snprintf(text, sizeof(text), "+%d", _counter.step());

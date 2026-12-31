@@ -6,6 +6,7 @@
 #pragma once
 
 #include "../model/counter.h"
+#include <arc_clock_surface.h>
 #include <mooncake_ui/render/canvas.h>
 #include <mooncake_ui/render/compositor.h>
 #include <mooncake_ui/render/software_rasterizer.h>
@@ -45,6 +46,7 @@ private:
     std::array<mcui::render::DrawCmd, CommandCapacity> _previous{};
     mcui::render::DisplayList _list;
     mcui::render::SoftwareRasterizer _rasterizer;
+    ArcClockSurface _clock{mcui::render::Color::FromHex(0xffffff)};
     mcui::render::Compositor _compositor;
 
     mcui::render::Rect bounds(Target target) const;
