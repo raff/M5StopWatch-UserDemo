@@ -215,6 +215,12 @@ public:
     void setButtonConfig(ButtonConfig config, bool saveToSettings = false);
     const ButtonConfig& getButtonConfig(bool loadFromSettings = false);
 
+    /* -------------------------------- Countdown ------------------------------- */
+    void setCountdownSeconds(int seconds);
+    int getCountdownSeconds();
+    void setCountdownHourglass(bool enabled);
+    bool getCountdownHourglass();
+
     /* ---------------------------------- Wi-Fi --------------------------------- */
     using WifiMode   = stopwatch::WifiMode;
     using WifiStatus = stopwatch::WifiStatus;

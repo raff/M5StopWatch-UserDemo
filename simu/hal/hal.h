@@ -219,6 +219,12 @@ public:
     void setButtonConfig(ButtonConfig config, bool saveToSettings = false);
     const ButtonConfig& getButtonConfig(bool loadFromSettings = false);
 
+    /* -------------------------------- Countdown ------------------------------- */
+    void setCountdownSeconds(int seconds);
+    int getCountdownSeconds();
+    void setCountdownHourglass(bool enabled);
+    bool getCountdownHourglass();
+
     /* ---------------------------------- Wi-Fi --------------------------------- */
     using WifiMode   = stopwatch::WifiMode;
     using WifiStatus = stopwatch::WifiStatus;
@@ -246,8 +252,10 @@ private:
     TimeHms _time_hms;
     bool _time_hms_initialized = false;
     ButtonConfig _btn_config;
-    int _bl_brightness = 80;
-    int _spk_volume    = 60;
+    int _countdown_seconds    = 60;
+    bool _countdown_hourglass = false;
+    int _bl_brightness        = 80;
+    int _spk_volume           = 60;
 
     void display_init();
     void showBootLogo();

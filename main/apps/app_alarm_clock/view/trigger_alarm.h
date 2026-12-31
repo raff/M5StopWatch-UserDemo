@@ -10,6 +10,7 @@
 #include <mooncake_ui/core/behaviors.h>
 #include <mooncake_ui/render/compositor.h>
 #include <mooncake_ui/render/software_rasterizer.h>
+#include <string_view>
 #include <vector>
 
 namespace view {
@@ -17,17 +18,20 @@ namespace view {
 class AlarmTriggerView {
 public:
     explicit AlarmTriggerView(const model::AlarmClock::Time24& time);
+    // label is shown below the time and has to outlive the view.
+    explicit AlarmTriggerView(std::string_view time, const char* label = nullptr);
     bool update();
 
 private:
     static constexpr int16_t StripRows = 16;
-    static constexpr int CommandCount  = 5;
+    static constexpr int CommandCount  = 6;
 
     void render();
 
     const mcui::render::DisplayCaps _caps;
     const mcui::render::Rect _button_bounds;
     std::array<char, 8> _time{};
+    const char* const _label;
     mcui::core::WidgetStateSlot _button{};
     mcui::render::Point _position{};
     uint32_t _last_update     = 0;

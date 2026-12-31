@@ -4,11 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 #include "trigger_alarm.h"
+#include <LauncherTitleFont.h>
 #include <UiCommissioner108.h>
 #include <alarm_icon.h>
 #include <algorithm>
-#include <cstdio>
 #include <hal/hal.h>
+#include <mooncake_log.h>
 #include <UiMontserrat28.h>
 #include <mooncake_ui/render/canvas.h>
 
@@ -47,9 +48,15 @@ void draw_centered_text(mcui::render::Canvas& canvas, uint32_t id, Point center,
 namespace view {
 
 AlarmTriggerView::AlarmTriggerView(const model::AlarmClock::Time24& time)
+    : AlarmTriggerView(fmt::format("{:02}:{:02}", time.hour, time.minute))
+{
+}
+
+AlarmTriggerView::AlarmTriggerView(std::string_view time, const char* label)
     : _caps(GetHAL().getMooncakeDisplay().Caps()),
       _button_bounds{int16_t(_caps.width / 2 - ButtonWidth / 2), int16_t(_caps.height / 2 + 101 - ButtonHeight / 2),
                      ButtonWidth, ButtonHeight},
+      _label(label),
       _last_update(GetHAL().millis()),
       _waiting_for_release(GetHAL().getTouchPoint().num > 0),
       _strip(_caps.width * StripRows),
@@ -60,7 +67,7 @@ AlarmTriggerView::AlarmTriggerView(const model::AlarmClock::Time24& time)
                    .prev_cmd_storage  = _previous.data(),
                    .prev_cmd_capacity = _previous.size()})
 {
-    std::snprintf(_time.data(), _time.size(), "%02u:%02u", unsigned(time.hour), unsigned(time.minute));
+    time.copy(_time.data(), _time.size() - 1);
     render();
 }
 
@@ -114,6 +121,9 @@ void AlarmTriggerView::render()
     canvas.FillRect(1, screen, Color::FromHex(0));
     canvas.BlitSurface(2, stopwatch_assets::alarm_icon, {int16_t(cx - 61), int16_t(cy - 143)});
     draw_centered_text(canvas, 3, {cx, int16_t(cy - 48)}, _time.data(), UiCommissioner108, Color::FromHex(0xffffff));
+    if (_label) {
+        draw_centered_text(canvas, 6, {cx, int16_t(cy + 25)}, _label, LauncherTitleFont, Color::FromHex(0xffffff));
+    }
     canvas.RoundRect(4, button, button.height / 2, pressed_color(Green, _press_ms));
     draw_centered_text(canvas, 5, {cx, int16_t(cy + 101)}, "OK", UiMontserrat28, pressed_color(DarkGreen, _press_ms));
     _compositor.RenderFrame(_list);

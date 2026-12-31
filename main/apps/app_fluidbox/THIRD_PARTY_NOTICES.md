@@ -11,7 +11,9 @@ FluidBox solver and M5GFX rendering model.
 # Third-party notices
 
 The FluidBox simulation and rendering design in `FluidBox.cpp` is adapted from
-the ideas and substantial algorithmic structure of:
+the ideas and substantial algorithmic structure of the project below. The
+countdown hourglass in `../app_countdown/model/hourglass.cpp` is a 2D version of
+the same solver.
 
 - V4C38/esp32-fluidbox: https://github.com/V4C38/esp32-fluidbox
 

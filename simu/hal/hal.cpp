@@ -162,6 +162,26 @@ void Hal::startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog)
     delay(500);
 }
 
+void Hal::setCountdownSeconds(int seconds)
+{
+    _countdown_seconds = seconds;
+}
+
+int Hal::getCountdownSeconds()
+{
+    return _countdown_seconds;
+}
+
+void Hal::setCountdownHourglass(bool enabled)
+{
+    _countdown_hourglass = enabled;
+}
+
+bool Hal::getCountdownHourglass()
+{
+    return _countdown_hourglass;
+}
+
 bool Hal::shouldShowGuide()
 {
     return true;

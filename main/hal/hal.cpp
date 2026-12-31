@@ -182,3 +182,30 @@ bool Hal::shouldShowGuide()
     mclog::tagInfo(_tag, "show guide, launch count: {} -> {}", launch_count, launch_count + 1);
     return true;
 }
+
+/* -------------------------------------------------------------------------- */
+/*                                  Countdown                                 */
+/* -------------------------------------------------------------------------- */
+void Hal::setCountdownSeconds(int seconds)
+{
+    Settings settings(std::string(Hal::SettingsNs), true);
+    settings.SetInt("cd_seconds", seconds);
+}
+
+int Hal::getCountdownSeconds()
+{
+    Settings settings(std::string(Hal::SettingsNs), false);
+    return settings.GetInt("cd_seconds", 60);
+}
+
+void Hal::setCountdownHourglass(bool enabled)
+{
+    Settings settings(std::string(Hal::SettingsNs), true);
+    settings.SetBool("cd_hourglass", enabled);
+}
+
+bool Hal::getCountdownHourglass()
+{
+    Settings settings(std::string(Hal::SettingsNs), false);
+    return settings.GetBool("cd_hourglass", false);
+}
