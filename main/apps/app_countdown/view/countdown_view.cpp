@@ -5,6 +5,7 @@
  */
 #include "countdown_view.h"
 
+#include <apps/common/dialog_panel.h>
 #include <hal/hal.h>
 #include <UiCommissioner108.h>
 #include <UiMontserrat24.h>
@@ -118,8 +119,14 @@ void CountdownView::updateButtons()
     // Act on release. Holding both buttons goes home and must not pause the countdown.
     if (hal.btnA.isPressed() && hal.btnB.isPressed()) _ignore_buttons = true;
     if (!_ignore_buttons) {
-        if (hal.btnA.wasReleased()) activate(Target::Switch);
-        if (hal.btnB.wasReleased()) activate(Target::Pause);
+        const bool left  = hal.btnA.wasReleased();
+        const bool right = hal.btnB.wasReleased();
+        if (_confirm_stop) {
+            if (left || right) activate(Target::Keep);
+        } else {
+            if (left) activate(Target::Switch);
+            if (right) activate(Target::Pause);
+        }
     }
     if (hal.btnA.isReleased() && hal.btnB.isReleased()) _ignore_buttons = false;
 }
@@ -138,7 +145,10 @@ void CountdownView::updateTouch()
         if (!_touch_down) {
             _touch_start  = _touch_last;
             _touch_target = Target::None;
-            for (auto target : {Target::Cancel, Target::Pause, Target::Switch, Target::SwitchHint, Target::PauseHint}) {
+            for (auto target : {Target::Cancel, Target::Pause, Target::Switch, Target::SwitchHint, Target::PauseHint,
+                                Target::Keep, Target::Stop}) {
+                const bool in_dialog = target == Target::Keep || target == Target::Stop;
+                if (in_dialog != _confirm_stop) continue;
                 if (bounds(target).Contains(point)) _touch_target = target;
             }
         }
@@ -148,7 +158,7 @@ void CountdownView::updateTouch()
     } else if (_touch_down) {
         const int dx = std::abs(_touch_last.x - _touch_start.x);
         const int dy = std::abs(_touch_last.y - _touch_start.y);
-        if (dx >= SwipeDistance && dx > dy) {
+        if (!_confirm_stop && dx >= SwipeDistance && dx > dy) {
             activate(Target::Switch);
         } else if (_touch_inside) {
             activate(_touch_target);
@@ -164,6 +174,13 @@ void CountdownView::activate(Target target)
     const auto now = GetHAL().millis();
     switch (target) {
         case Target::Cancel:
+            // The countdown goes on until this is confirmed.
+            _confirm_stop = true;
+            break;
+        case Target::Keep:
+            _confirm_stop = false;
+            break;
+        case Target::Stop:
             _countdown.cancel();
             break;
         case Target::Pause:
@@ -213,6 +230,11 @@ Rect CountdownView::bounds(Target target) const
             return {int16_t(cx - 172), int16_t(cy - 167), 160, 60};
         case Target::PauseHint:
             return {int16_t(cx + 12), int16_t(cy - 167), 160, 60};
+        // The dialog buttons sit above the Cancel button, so a double tap on it cannot confirm.
+        case Target::Keep:
+            return {int16_t(cx - 174), int16_t(cy + 5), 166, 68};
+        case Target::Stop:
+            return {int16_t(cx + 8), int16_t(cy + 5), 166, 68};
         case Target::None:
             break;
     }
@@ -263,9 +285,6 @@ void CountdownView::drawDigits(Canvas& canvas, const char* text)
     const int cx = _caps.width / 2;
     const int cy = _caps.height / 2;
 
-    drawHint(canvas, 16, Target::SwitchHint, "Hourglass", Sand);
-    drawHint(canvas, 18, Target::PauseHint, paused() ? "Resume" : "Pause", Pause);
-
     paintDigits(text);
     Matrix2D place = Matrix2D::Translate(cx - DigitsWidth * DigitsScale / 2, cy - 32 - DigitsHeight * DigitsScale / 2);
     place.a = place.d = DigitsScale;
@@ -288,6 +307,19 @@ void CountdownView::drawDigits(Canvas& canvas, const char* text)
     };
     button(7, Target::Cancel, "Cancel", Cancel, CancelPressed, CancelText);
     button(9, Target::Pause, paused() ? "Resume" : "Pause", Pause, PausePressed, PauseText);
+}
+
+void CountdownView::drawConfirm(Canvas& canvas, const Rect& screen) const
+{
+    const auto panel = drawDialogPanel(canvas, 24, screen);
+    draw_centered(canvas, 25, panel.x + panel.width / 2, panel.y + 60, "Stop the countdown?", UiMontserrat28, White);
+
+    const auto keep = bounds(Target::Keep);
+    canvas.RoundRect(26, keep, keep.height / 2, Color::FromHex(pressed(Target::Keep) ? 0x2c2c2c : 0x4c4c4c));
+    draw_centered(canvas, 27, keep.x + keep.width / 2, keep.y + keep.height / 2, "Keep", UiMontserrat28, White);
+    const auto stop = bounds(Target::Stop);
+    canvas.RoundRect(28, stop, stop.height / 2, pressed(Target::Stop) ? CancelPressed : Cancel);
+    draw_centered(canvas, 29, stop.x + stop.width / 2, stop.y + stop.height / 2, "Stop", UiMontserrat28, CancelText);
 }
 
 void CountdownView::drawHourglass(Canvas& canvas, const char* text) const
@@ -324,7 +356,13 @@ void CountdownView::render()
     if (_show_hourglass) {
         drawHourglass(canvas, text);
     } else {
-        drawDigits(canvas, text);
+        if (!_confirm_stop) {
+            drawHint(canvas, 16, Target::SwitchHint, "Hourglass", Sand);
+            drawHint(canvas, 18, Target::PauseHint, paused() ? "Resume" : "Pause", Pause);
+            drawDigits(canvas, text);
+        } else {
+            drawConfirm(canvas, screen);
+        }
     }
     _compositor.RenderFrame(_list);
 }

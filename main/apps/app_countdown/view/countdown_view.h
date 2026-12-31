@@ -26,7 +26,7 @@ public:
     void update();
 
 private:
-    enum class Target { None, Cancel, Pause, Switch, SwitchHint, PauseHint };
+    enum class Target { None, Cancel, Pause, Switch, SwitchHint, PauseHint, Keep, Stop };
 
     static constexpr int16_t StripRows      = 16;
     static constexpr size_t CommandCapacity = 24;
@@ -47,6 +47,7 @@ private:
     bool _wait_for_release = true;
     Target _touch_target   = Target::None;
     bool _touch_inside     = false;
+    bool _confirm_stop     = false;
     mcui::render::Point _touch_start{};
     mcui::render::Point _touch_last{};
 
@@ -70,6 +71,7 @@ private:
                   mcui::render::Color color) const;
     void paintDigits(const char* text);
     void drawDigits(mcui::render::Canvas& canvas, const char* text);
+    void drawConfirm(mcui::render::Canvas& canvas, const mcui::render::Rect& screen) const;
     void drawHourglass(mcui::render::Canvas& canvas, const char* text) const;
     void render();
 };
