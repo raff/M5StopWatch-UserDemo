@@ -25,6 +25,11 @@ idf.py -DIDF_TARGET=esp32s3 build
 idf.py flash
 ```
 
+## Badge editor over USB
+While the Badge app is in edit mode the watch is also a USB network adapter (CDC-NCM), so images can be uploaded without joining its Wi-Fi. Connect the USB-C port to a computer and open <http://192.168.7.1>. No drivers are needed on macOS or Linux, and the computer keeps its normal internet connection.
+
+The USB serial port is not available while in edit mode. It comes back when edit mode is closed, so close it before running `idf.py flash`.
+
 ## FluidBox Integration
 With genuine thanks to [omiya-bonsai](https://github.com/omiya-bonsai) for the open-source "FluidBox" fluid simulation demo for the M5Stack Stopwatch.
 Incorporated into the *M5StopWatch-UserDemo* project by [Simon J. Stuart](https://github.com/LK-Simon)

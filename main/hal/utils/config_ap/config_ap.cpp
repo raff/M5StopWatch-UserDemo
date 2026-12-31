@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "config_ap.h"
+#include "../usb_net/usb_net.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -130,7 +131,12 @@ public:
             return false;
         }
 
-        log("Connect to Wi-Fi: " + _ssid + "\nAnd open page:\n" + std::string(_ap_url));
+        std::string message = "Connect to Wi-Fi: " + _ssid + "\nAnd open page:\n" + std::string(_ap_url);
+        // The web server listens on every interface. USB is optional, the AP works without it.
+        if (usb_net::start()) {
+            message += "\nOr connect USB and open:\n" + std::string(usb_net::Url);
+        }
+        log(message);
 
         xEventGroupWaitBits(_event_group, _exit_requested_bit, pdTRUE, pdFALSE, portMAX_DELAY);
 
@@ -316,6 +322,8 @@ private:
             httpd_stop(_server);
             _server = nullptr;
         }
+
+        usb_net::stop();
 
         if (_dns_server) {
             _dns_server->Stop();
