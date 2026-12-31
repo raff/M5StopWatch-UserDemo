@@ -229,6 +229,12 @@ public:
     /* ---------------------------------- Guide --------------------------------- */
     bool shouldShowGuide();
 
+    /* -------------------------------- Last app -------------------------------- */
+    /** Name of the app to reopen on the next start, empty for the launcher. */
+    void setLastApp(const std::string& name);
+    /** Empty after a crash, so that a broken app cannot keep the watch restarting. */
+    std::string getLastApp();
+
 private:
     bool _mooncake_frame_overwritten             = false;
     static constexpr std::string_view SettingsNs = "system";

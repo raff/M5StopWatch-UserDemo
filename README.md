@@ -25,6 +25,9 @@ idf.py -DIDF_TARGET=esp32s3 build
 idf.py flash
 ```
 
+## Starting in the last app
+If the watch is turned off while an app is open, it starts in that app again. Hold either button while it starts to go to the app selection instead. It also starts there after a crash.
+
 ## FluidBox Integration
 With genuine thanks to [omiya-bonsai](https://github.com/omiya-bonsai) for the open-source "FluidBox" fluid simulation demo for the M5Stack Stopwatch.
 Incorporated into the *M5StopWatch-UserDemo* project by [Simon J. Stuart](https://github.com/LK-Simon)

@@ -235,6 +235,12 @@ public:
     /* ---------------------------------- Guide --------------------------------- */
     bool shouldShowGuide();
 
+    /* -------------------------------- Last app -------------------------------- */
+    /** Name of the app to reopen on the next start, empty for the launcher. */
+    void setLastApp(const std::string& name);
+    /** Empty after a crash, so that a broken app cannot keep the watch restarting. */
+    std::string getLastApp();
+
 private:
     WifiStatus _wifi_status;
     bool _mooncake_frame_overwritten = false;
@@ -246,6 +252,7 @@ private:
     TimeHms _time_hms;
     bool _time_hms_initialized = false;
     ButtonConfig _btn_config;
+    std::string _last_app;
     int _bl_brightness = 80;
     int _spk_volume    = 60;
 

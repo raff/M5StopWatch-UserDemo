@@ -168,6 +168,16 @@ bool Hal::shouldShowGuide()
     // return false;
 }
 
+void Hal::setLastApp(const std::string& name)
+{
+    _last_app = name;
+}
+
+std::string Hal::getLastApp()
+{
+    return _last_app;
+}
+
 uint8_t Hal::getBatteryLevel()
 {
     return 66;
