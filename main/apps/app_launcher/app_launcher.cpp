@@ -42,6 +42,14 @@ void AppLauncher::onLauncherOpen()
 void AppLauncher::onLauncherRunning()
 {
     if (!_view) {
+#ifndef STOPWATCH_LAUNCHER_PROFILE
+        if (_is_first_open && resumeLastApp()) {
+            _is_first_open = false;
+            return;
+        }
+#endif
+        // Power can be cut at any time, so keep the saved app in step with what is on screen.
+        GetHAL().setLastApp("");
         // Mooncake opens the launcher during installation, before the other apps are installed.
         _view          = std::make_unique<view::LauncherView>(getAppProps(), _last_app_id, _is_first_open);
         _is_first_open = false;
@@ -50,8 +58,34 @@ void AppLauncher::onLauncherRunning()
     const int app_id = _view->update();
     if (app_id >= 0 && openApp(app_id)) {
         _last_app_id = app_id;
+        GetHAL().setLastApp(mooncake::GetMooncake().getAppInfo(app_id).name);
         mclog::tagInfo(getAppInfo().name, "opening app {}", app_id);
     }
+}
+
+bool AppLauncher::resumeLastApp()
+{
+    auto& hal       = GetHAL();
+    const auto name = hal.getLastApp();
+    if (name.empty()) return false;
+
+    // Holding a button while starting skips the app, in case it no longer works. Sampled twice for the debounce.
+    hal.updateButtonStates();
+    hal.delay(20);
+    hal.updateButtonStates();
+    if (hal.btnA.isPressed() || hal.btnB.isPressed()) {
+        mclog::tagInfo(getAppInfo().name, "button held, not resuming {}", name);
+        return false;
+    }
+
+    for (const auto& app : getAppProps()) {
+        if (app.info.name == name && openApp(app.appID)) {
+            _last_app_id = app.appID;
+            mclog::tagInfo(getAppInfo().name, "resuming {}", name);
+            return true;
+        }
+    }
+    return false;
 }
 
 void AppLauncher::onLauncherClose()

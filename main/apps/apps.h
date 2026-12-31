@@ -8,6 +8,8 @@
 #include "app_fluidbox/app_fluidbox.h"
 #include "app_watch_face/app_watch_face.h"
 #include "app_stopwatch/app_stopwatch.h"
+#include "app_counter/app_counter.h"
+#include "app_countdown/app_countdown.h"
 #include "app_setup/app_setup.h"
 #include "app_imu/app_imu.h"
 #include "app_fft/app_fft.h"

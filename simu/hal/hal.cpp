@@ -150,22 +150,65 @@ bool Hal::loadBadgeImage(mcui::render::OwnedSurface&, mcui::render::PixelFormat,
     return false;
 }
 
-void Hal::startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog)
+void Hal::setBadgeEditOverWifi(bool enabled)
 {
-    onLog("start badge edit mode via AP");
-    delay(500);
-    onLog("badge edit mode started");
-    delay(500);
-    onLog("ready to receive badge image");
-    delay(500);
-    onLog("reboot in 3 seconds to apply new badge");
-    delay(500);
+    _badge_edit_over_wifi = enabled;
+}
+
+bool Hal::getBadgeEditOverWifi()
+{
+    return _badge_edit_over_wifi;
+}
+
+bool Hal::startBadgeEditMode(std::function<void(std::string_view)> onLog, std::function<bool()> shouldExit)
+{
+    std::string message;
+    if (_badge_edit_over_wifi) {
+        message = "Connect to Wi-Fi: M5StopWatch-0000\nAnd open page:\nhttp://192.168.4.1\nOr connect USB and open:\n";
+    } else {
+        message = "Connect USB and open:\n";
+    }
+    onLog(message + "http://192.168.7.1\nPress a button to exit");
+    while (!shouldExit()) {
+        delay(10);
+    }
+    return true;
 }
 
 bool Hal::shouldShowGuide()
 {
     return true;
     // return false;
+}
+
+void Hal::setCountdownSeconds(int seconds)
+{
+    _countdown_seconds = seconds;
+}
+
+int Hal::getCountdownSeconds()
+{
+    return _countdown_seconds;
+}
+
+void Hal::setCountdownHourglass(bool enabled)
+{
+    _countdown_hourglass = enabled;
+}
+
+bool Hal::getCountdownHourglass()
+{
+    return _countdown_hourglass;
+}
+
+void Hal::setLastApp(const std::string& name)
+{
+    _last_app = name;
+}
+
+std::string Hal::getLastApp()
+{
+    return _last_app;
 }
 
 uint8_t Hal::getBatteryLevel()

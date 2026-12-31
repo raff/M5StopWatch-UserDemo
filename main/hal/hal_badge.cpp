@@ -6,6 +6,7 @@
 #include "hal.h"
 #include "badge_image.h"
 #include "utils/config_ap/config_ap.h"
+#include "utils/settings/settings.h"
 
 #include <esp_heap_caps.h>
 #include <algorithm>
@@ -26,6 +27,7 @@ namespace {
 
 constexpr const char* _badge_dir            = "/spiflash/badge";
 constexpr const char* _active_slot_file     = "/spiflash/badge/active_slot.txt";
+constexpr const char* _edit_over_wifi_key   = "badge_wifi";
 constexpr std::size_t _max_badge_slot_count = 6;
 constexpr std::string_view _jpeg_extensions[]{"jpg", "jpeg"};
 
@@ -407,24 +409,42 @@ bool Hal::loadBadgeImage(OwnedSurface& image, PixelFormat format, int direction)
     return false;
 }
 
-void Hal::startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog)
+void Hal::setBadgeEditOverWifi(bool enabled)
 {
-    mclog::tagInfo(_tag, "start badge edit mode via AP");
+    Settings settings(std::string(Hal::SettingsNs), true);
+    settings.SetBool(_edit_over_wifi_key, enabled);
+    mclog::tagInfo(_tag, "edit over wifi saved to settings: {}", enabled);
+}
+
+bool Hal::getBadgeEditOverWifi()
+{
+    Settings settings(std::string(Hal::SettingsNs), false);
+    return settings.GetBool(_edit_over_wifi_key, true);
+}
+
+bool Hal::startBadgeEditMode(std::function<void(std::string_view)> onLog, std::function<bool()> shouldExit)
+{
+    const bool wifi_enabled = getBadgeEditOverWifi();
+    mclog::tagInfo(_tag, "start badge edit mode, wifi={}", wifi_enabled);
 
     if (!ensure_badge_dir()) {
         if (onLog) {
             onLog("Failed to create badge storage directory");
         }
-        return;
+        return false;
     }
 
+    // Also needed for USB only: it takes the watch off any other Wi-Fi network, where the editor would be reachable.
     wifi_enter_badge_ap();
-    badge::config_ap::run(onLog, {
-                                     .onUpload    = save_badge_upload,
-                                     .onGetState  = make_badge_state,
-                                     .onGetImage  = get_badge_image,
-                                     .onSetActive = set_active_badge_slot,
-                                     .onDelete    = delete_badge_slot,
-                                 });
+    const bool ok = badge::config_ap::run(onLog,
+                                          {
+                                              .onUpload    = save_badge_upload,
+                                              .onGetState  = make_badge_state,
+                                              .onGetImage  = get_badge_image,
+                                              .onSetActive = set_active_badge_slot,
+                                              .onDelete    = delete_badge_slot,
+                                          },
+                                          {.wifiEnabled = wifi_enabled, .shouldExit = std::move(shouldExit)});
     wifi_exit_badge_ap();
+    return ok;
 }

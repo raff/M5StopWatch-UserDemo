@@ -9,6 +9,7 @@
 #include <hal/wifi_status.h>
 #include <apps/common/common.h>
 #include <memory>
+#include <mutex>
 #include <cstdint>
 #include <string>
 #include <functional>
@@ -117,6 +118,11 @@ public:
     {
         _mooncake_frame_overwritten = true;
     }
+    /** Held while an alarm takes over the screen. Apps that draw from their own task must skip frames meanwhile. */
+    std::mutex& overlayMutex()
+    {
+        return _overlay_mutex;
+    }
     // The foreground owner uses a consumed invalidation to cancel any pending touch.
     bool refreshMooncakeFrameIfNeeded(mcui::render::Compositor& compositor);
 
@@ -222,6 +228,14 @@ public:
     /* ------------------------------- Watch Face ------------------------------- */
     void setWatchFaceAutoRotate(bool enabled, bool saveToSettings = false);
     bool getWatchFaceAutoRotate(bool loadFromSettings = false);
+    void setWatchFaceIndex(int index);
+    int getWatchFaceIndex();
+
+    /* -------------------------------- Countdown ------------------------------- */
+    void setCountdownSeconds(int seconds);
+    int getCountdownSeconds();
+    void setCountdownHourglass(bool enabled);
+    bool getCountdownHourglass();
 
     /* ---------------------------------- Wi-Fi --------------------------------- */
     using WifiMode   = stopwatch::WifiMode;
@@ -234,13 +248,24 @@ public:
 
     /* ---------------------------------- Badge --------------------------------- */
     bool loadBadgeImage(mcui::render::OwnedSurface& image, mcui::render::PixelFormat format, int direction);
-    void startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog);
+    /** Off: the badge editor is only reachable over USB. */
+    void setBadgeEditOverWifi(bool enabled);
+    bool getBadgeEditOverWifi();
+    /** Blocks until the editor is closed. shouldExit is polled from the calling task. False if it could not start. */
+    bool startBadgeEditMode(std::function<void(std::string_view)> onLog, std::function<bool()> shouldExit);
 
     /* ---------------------------------- Guide --------------------------------- */
     bool shouldShowGuide();
 
+    /* -------------------------------- Last app -------------------------------- */
+    /** Name of the app to reopen on the next start, empty for the launcher. */
+    void setLastApp(const std::string& name);
+    /** Empty after a crash, so that a broken app cannot keep the watch restarting. */
+    std::string getLastApp();
+
 private:
     WifiStatus _wifi_status;
+    std::mutex _overlay_mutex;
     bool _mooncake_frame_overwritten = false;
     ImuData _imu_data;
     AudioSpectrumFrame _audio_spectrum;
@@ -251,8 +276,13 @@ private:
     bool _time_hms_initialized = false;
     ButtonConfig _btn_config;
     bool _watch_face_auto_rotate = true;
-    int _bl_brightness           = 80;
-    int _spk_volume              = 60;
+    int _watch_face_index        = 0;
+    int _countdown_seconds       = 60;
+    bool _countdown_hourglass    = false;
+    std::string _last_app;
+    bool _badge_edit_over_wifi = true;
+    int _bl_brightness         = 80;
+    int _spk_volume            = 60;
 
     void display_init();
     void showBootLogo();

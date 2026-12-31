@@ -134,6 +134,14 @@ BadgeView::BadgeView()
 
 void BadgeView::loadImage(int direction)
 {
+    const std::lock_guard lock(_mutex);
+    if (_editing) {
+        _editing        = false;
+        _confirming     = false;
+        _buttons        = {};
+        _press_progress = {};
+        _gesture.Reset();
+    }
     _has_image = GetHAL().loadBadgeImage(_image, _caps.format, direction);
     ++_image_version;
     render();
@@ -143,6 +151,7 @@ bool BadgeView::update()
 {
     using namespace mcui::core;
 
+    const std::lock_guard lock(_mutex);
     if (GetHAL().refreshMooncakeFrameIfNeeded(_compositor)) {
         _touch_down = false;
         _gesture.Reset();
@@ -164,6 +173,7 @@ bool BadgeView::update()
     _last_update = now;
 
     if (!_confirming) {
+        if (_editing) return false;
         if (has_input) _gesture.ProcessPointer(input, nullptr, 0);
         // At the threshold Tick emits progress followed by the long-press event.
         GestureEvent events[2]{};
@@ -178,8 +188,8 @@ bool BadgeView::update()
     bool repaint      = false;
     const Rect dialog = dialog_bounds({0, 0, _caps.width, _caps.height});
     for (std::size_t i = 0; i < _buttons.size(); ++i) {
-        const bool edit   = i == 0;
-        const auto bounds = button_bounds(dialog, edit);
+        const bool accept = i == 0;
+        const auto bounds = button_bounds(dialog, accept);
         auto button_input = input;
         if (type == InputEventType::kPointerMove && !bounds.Contains({point.x, point.y, 1, 1})) {
             button_input.type = InputEventType::kPointerUp;
@@ -190,8 +200,8 @@ bool BadgeView::update()
             _confirming     = false;
             _buttons        = {};
             _press_progress = {};
-            if (!edit) render();
-            return edit;
+            if (!accept) render();
+            return accept;
         }
         const int next = std::clamp(_press_progress[i] + (tapped.pressed ? dt : -dt), 0, PressTransitionMs);
         repaint |= next != _press_progress[i];
@@ -203,39 +213,48 @@ bool BadgeView::update()
 
 void BadgeView::showEditorMessage(std::string_view message)
 {
-    const std::lock_guard lock(_editor_mutex);
-    render(true, message);
+    const std::lock_guard lock(_mutex);
+    _editing        = true;
+    _editor_message = message;
+    render();
 }
 
-void BadgeView::render(bool editor, std::string_view message)
+void BadgeView::toggleExitDialog()
+{
+    const std::lock_guard lock(_mutex);
+    _confirming     = !_confirming;
+    _buttons        = {};
+    _press_progress = {};
+    render();
+}
+
+void BadgeView::render()
 {
     const Rect screen{0, 0, _caps.width, _caps.height};
     _list.Clear();
     mcui::render::Canvas canvas(_list, screen);
-    canvas.FillRect(1, screen, editor ? Panel : Black);
-    if (editor) {
-        draw_message(canvas, screen, message, White);
+    canvas.FillRect(1, screen, _editing ? Panel : Black);
+    if (_editing) {
+        draw_message(canvas, screen, _editor_message, White);
+    } else if (_has_image) {
+        const auto image  = _image.View();
+        const auto bounds = centered(screen, image.width, image.height);
+        canvas.BlitSurface(2, image, {bounds.x, bounds.y}, _image_version);
     } else {
-        if (_has_image) {
-            const auto image  = _image.View();
-            const auto bounds = centered(screen, image.width, image.height);
-            canvas.BlitSurface(2, image, {bounds.x, bounds.y}, _image_version);
-        } else {
-            draw_message(canvas, screen, "Tap and hold to change image", Hint);
-        }
+        draw_message(canvas, screen, "Tap and hold to change image", Hint);
+    }
 
-        if (_confirming) {
-            const auto dialog = dialog_bounds(screen);
-            const auto edit   = button_bounds(dialog, true);
-            const auto cancel = button_bounds(dialog, false);
-            canvas.RoundRect(3, dialog, 58, Panel, 3, Border);
-            canvas.Text(4, {int16_t(dialog.x + 52), int16_t(dialog.y + 43)}, "Enter badge edit?", LauncherTitleFont,
-                        White);
-            draw_button(canvas, 5, edit, Confirm, _press_progress[0]);
-            draw_button(canvas, 6, cancel, Cancel, _press_progress[1]);
-            draw_label(canvas, 7, edit, "Edit", pressed_color(ConfirmText, _press_progress[0]));
-            draw_label(canvas, 8, cancel, "Cancel", pressed_color(White, _press_progress[1]));
-        }
+    if (_confirming) {
+        const auto dialog = dialog_bounds(screen);
+        const auto accept = button_bounds(dialog, true);
+        const auto cancel = button_bounds(dialog, false);
+        canvas.RoundRect(3, dialog, 58, Panel, 3, Border);
+        canvas.Text(4, {int16_t(dialog.x + 52), int16_t(dialog.y + 43)},
+                    _editing ? "Exit badge edit?" : "Enter badge edit?", LauncherTitleFont, White);
+        draw_button(canvas, 5, accept, Confirm, _press_progress[0]);
+        draw_button(canvas, 6, cancel, Cancel, _press_progress[1]);
+        draw_label(canvas, 7, accept, _editing ? "Exit" : "Edit", pressed_color(ConfirmText, _press_progress[0]));
+        draw_label(canvas, 8, cancel, "Cancel", pressed_color(White, _press_progress[1]));
     }
     _compositor.RenderFrame(_list);
 }

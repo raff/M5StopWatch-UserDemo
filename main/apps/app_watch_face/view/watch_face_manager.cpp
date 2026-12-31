@@ -6,6 +6,7 @@
 #include <hal/hal.h>
 #include <UiMontserrat24.h>
 #include <mooncake_log.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -59,7 +60,8 @@ WatchFaceManager::WatchFaceManager()
                    .primary_surface   = {_strip.data(), _caps.width, StripRows, _caps.width, _caps.format},
                    .prev_cmd_storage  = _previous.data(),
                    .prev_cmd_capacity = _previous.size()}),
-      _auto_rotate(GetHAL().getWatchFaceAutoRotate(true))
+      _auto_rotate(GetHAL().getWatchFaceAutoRotate(true)),
+      _next_index(std::clamp(GetHAL().getWatchFaceIndex(), 0, FaceCount - 1))
 {
     _rasterizer.SetVectorScratch({_vector_scratch.data(), sizeof(_vector_scratch)});
 }
@@ -206,12 +208,14 @@ void WatchFaceManager::switchFace(int index, uint32_t now)
 void WatchFaceManager::goNext()
 {
     _next_index = (_current_index + 1) % FaceCount;
+    GetHAL().setWatchFaceIndex(_next_index);
     mclog::tagInfo("WatchFaceManager", "go next watch face, next index: {}", _next_index);
 }
 
 void WatchFaceManager::goPrevious()
 {
     _next_index = (_current_index + FaceCount - 1) % FaceCount;
+    GetHAL().setWatchFaceIndex(_next_index);
     mclog::tagInfo("WatchFaceManager", "go previous watch face, next index: {}", _next_index);
 }
 
