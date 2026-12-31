@@ -58,7 +58,8 @@ WatchFaceManager::WatchFaceManager()
                   {.mode              = RenderMode::kPartialStrip,
                    .primary_surface   = {_strip.data(), _caps.width, StripRows, _caps.width, _caps.format},
                    .prev_cmd_storage  = _previous.data(),
-                   .prev_cmd_capacity = _previous.size()})
+                   .prev_cmd_capacity = _previous.size()}),
+      _auto_rotate(GetHAL().getWatchFaceAutoRotate(true))
 {
     _rasterizer.SetVectorScratch({_vector_scratch.data(), sizeof(_vector_scratch)});
 }
@@ -67,7 +68,7 @@ void WatchFaceManager::update()
 {
     auto& hal      = GetHAL();
     const auto now = hal.millis();
-    updateOrientation(now);
+    if (_auto_rotate) updateOrientation(now);
     bool redraw = hal.refreshMooncakeFrameIfNeeded(_compositor);
     if (redraw) {
         _pressed          = false;

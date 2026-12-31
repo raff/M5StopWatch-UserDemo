@@ -78,6 +78,7 @@ private:
     mcui::render::SoftwareRasterizer _rasterizer;
     mcui::render::Compositor _compositor;
     std::unique_ptr<uint16_t, decltype(&std::free)> _rotation_pixels{nullptr, std::free};
+    const bool _auto_rotate;
     bool _rotation_allocation_failed = false;
     bool _rotation_source_valid      = false;
     uint32_t _rotation_version       = 0;
