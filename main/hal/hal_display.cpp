@@ -327,6 +327,18 @@ void Hal::setWatchFaceAutoRotate(bool enabled, bool saveToSettings)
     }
 }
 
+void Hal::setWatchFaceAutoFlip(bool enabled)
+{
+    Settings settings(std::string(Hal::SettingsNs), true);
+    settings.SetBool("wf_flip", enabled);
+}
+
+bool Hal::getWatchFaceAutoFlip()
+{
+    Settings settings(std::string(Hal::SettingsNs), false);
+    return settings.GetBool("wf_flip", false);
+}
+
 bool Hal::getWatchFaceAutoRotate(bool loadFromSettings)
 {
     if (loadFromSettings) {

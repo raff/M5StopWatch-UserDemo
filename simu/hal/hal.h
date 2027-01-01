@@ -222,6 +222,9 @@ public:
     /* ------------------------------- Watch Face ------------------------------- */
     void setWatchFaceAutoRotate(bool enabled, bool saveToSettings = false);
     bool getWatchFaceAutoRotate(bool loadFromSettings = false);
+    /** Only turns the watch face over when upside down. Auto rotate goes first if both are on. */
+    void setWatchFaceAutoFlip(bool enabled);
+    bool getWatchFaceAutoFlip();
 
     /* ---------------------------------- Wi-Fi --------------------------------- */
     using WifiMode   = stopwatch::WifiMode;
@@ -251,6 +254,7 @@ private:
     bool _time_hms_initialized = false;
     ButtonConfig _btn_config;
     bool _watch_face_auto_rotate = true;
+    bool _watch_face_auto_flip   = false;
     int _bl_brightness           = 80;
     int _spk_volume              = 60;
 

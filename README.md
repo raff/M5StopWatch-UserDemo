@@ -25,6 +25,9 @@ idf.py -DIDF_TARGET=esp32s3 build
 idf.py flash
 ```
 
+## Watch face rotation
+**Settings → Device → Watch Face** has two switches. **Auto Rotate** keeps the face upright at any angle. **Auto Flip** only turns it over when the watch hangs upside down, which needs much less drawing. With both off, the face never turns.
+
 ## FluidBox Integration
 With genuine thanks to [omiya-bonsai](https://github.com/omiya-bonsai) for the open-source "FluidBox" fluid simulation demo for the M5Stack Stopwatch.
 Incorporated into the *M5StopWatch-UserDemo* project by [Simon J. Stuart](https://github.com/LK-Simon)

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 #pragma once
+#include <apps/common/auto_flip.h>
 #include <mooncake_ui/render/canvas.h>
 #include <mooncake_ui/render/compositor.h>
 #include <mooncake_ui/render/software_rasterizer.h>
@@ -76,9 +77,12 @@ private:
     std::array<uint32_t, VectorScratchWords> _vector_scratch{};
     mcui::render::DisplayList _list;
     mcui::render::SoftwareRasterizer _rasterizer;
+    FlipDetector _flip;
+    FlipDisplay _display;
     mcui::render::Compositor _compositor;
     std::unique_ptr<uint16_t, decltype(&std::free)> _rotation_pixels{nullptr, std::free};
     const bool _auto_rotate;
+    const bool _auto_flip;
     bool _rotation_allocation_failed = false;
     bool _rotation_source_valid      = false;
     uint32_t _rotation_version       = 0;

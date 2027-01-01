@@ -79,6 +79,7 @@ private:
     Hal::ButtonConfig _button_config{};
     Hal::ButtonConfig _applied_config{};
     bool _watch_face_auto_rotate = true;
+    bool _watch_face_auto_flip   = false;
     uint32_t _about_progress     = 0;
     uint32_t _next_progress_tick = 0;
     int _pending_burst_steps     = 0;
