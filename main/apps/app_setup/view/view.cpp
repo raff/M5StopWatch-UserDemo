@@ -31,6 +31,7 @@ constexpr auto SliderId            = HashId("settings-level");
 constexpr auto OkId                = HashId("settings-ok");
 constexpr auto WifiSwitchId        = HashId("settings-wifi-enabled");
 constexpr auto AutoRotateSwitchId  = HashId("settings-watch-face-auto-rotate");
+constexpr auto WatchFlipSwitchId   = HashId("settings-watch-face-auto-flip");
 constexpr auto BadgeWifiSwitchId   = HashId("settings-badge-edit-over-wifi");
 constexpr auto BadgeFlipSwitchId   = HashId("settings-badge-auto-flip");
 constexpr auto TouchTestOkId       = HashId("settings-touch-test-ok");
@@ -223,6 +224,7 @@ void SettingsView::open(Page page)
         _button_config = _applied_config = hal.getButtonConfig();
     } else if (page == Page::WatchFace) {
         _watch_face_auto_rotate = hal.getWatchFaceAutoRotate(true);
+        _watch_face_auto_flip   = !_watch_face_auto_rotate && hal.getWatchFaceAutoFlip();
     } else if (page == Page::Badge) {
         _badge_edit_over_wifi = hal.getBadgeEditOverWifi();
         _badge_auto_flip      = hal.getBadgeAutoFlip();
@@ -653,17 +655,24 @@ bool SettingsView::drawDevice(PageBuilder& page, mcui::render::Canvas& canvas)
         const bool badge = _page == Page::Badge;
         label(canvas, 1120, centered_box(_caps.width, 52, ButtonWidth, 40), badge ? "Badge" : "Watch Face",
               LauncherTitleFont, White, true);
+        page.Spacer(132);
         if (badge) {
-            page.Spacer(132);
             row("Auto Flip", BadgeFlipSwitchId, &_badge_auto_flip);
             page.Spacer(46);
             row("Edit over Wi-Fi", BadgeWifiSwitchId, &_badge_edit_over_wifi);
-            page.Spacer(343 - PressOverflow - 266);
         } else {
-            page.Spacer(178);
+            const bool was_rotating = _watch_face_auto_rotate;
             row("Auto Rotate", AutoRotateSwitchId, &_watch_face_auto_rotate);
-            page.Spacer(343 - PressOverflow - 222);
+            page.Spacer(46);
+            row("Auto Flip", WatchFlipSwitchId, &_watch_face_auto_flip);
+            // Any angle or upside down only: turning one on turns the other off.
+            if (_watch_face_auto_rotate && _watch_face_auto_flip) {
+                _watch_face_auto_rotate = !was_rotating;
+                _watch_face_auto_flip   = !_watch_face_auto_rotate;
+                _needs_frame            = true;
+            }
         }
+        page.Spacer(343 - PressOverflow - 266);
     } else {
         page.Spacer(SliderY);
         page.HStack({.gap = 0, .height = SliderHeight}, [&] {
@@ -711,8 +720,11 @@ void SettingsView::applyDeviceSetting(bool save)
             _applied_config = _button_config;
         }
     } else if (_page == Page::WatchFace) {
-        // The watch face reads the flag when it opens, so only the confirmed value matters.
-        if (save) hal.setWatchFaceAutoRotate(_watch_face_auto_rotate, true);
+        // The watch face reads these when it opens, so only the confirmed values matter.
+        if (save) {
+            hal.setWatchFaceAutoRotate(_watch_face_auto_rotate, true);
+            hal.setWatchFaceAutoFlip(_watch_face_auto_flip);
+        }
     } else if (_page == Page::Badge) {
         if (save) {
             hal.setBadgeEditOverWifi(_badge_edit_over_wifi);

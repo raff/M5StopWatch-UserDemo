@@ -219,6 +219,16 @@ void Hal::setWatchFaceAutoRotate(bool enabled, bool saveToSettings)
     mclog::tagInfo(_tag, "set watch face auto rotate: {}, saveToSettings: {}", enabled, saveToSettings);
 }
 
+void Hal::setWatchFaceAutoFlip(bool enabled)
+{
+    _watch_face_auto_flip = enabled;
+}
+
+bool Hal::getWatchFaceAutoFlip()
+{
+    return _watch_face_auto_flip;
+}
+
 void Hal::setWatchFaceIndex(int index)
 {
     _watch_face_index = index;

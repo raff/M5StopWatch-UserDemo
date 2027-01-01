@@ -28,6 +28,9 @@ idf.py flash
 ## Starting in the last app
 If the watch is turned off while an app is open, it starts in that app again. Hold either button while it starts to go to the app selection instead. It also starts there after a crash. The watch face app opens the last selected face.
 
+## Watch face rotation
+**Settings → Device → Watch Face** has two switches. **Auto Rotate** keeps the face upright at any angle. **Auto Flip** only turns it over when the watch hangs upside down, which needs much less drawing. With both off, the face never turns.
+
 ## Badge images
 Swipe left or right, or press a button, to change the image. Double tap to start or stop a slide show, which changes the image every 10 seconds. The watch remembers whether it was on.
 

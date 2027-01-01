@@ -228,6 +228,9 @@ public:
     /* ------------------------------- Watch Face ------------------------------- */
     void setWatchFaceAutoRotate(bool enabled, bool saveToSettings = false);
     bool getWatchFaceAutoRotate(bool loadFromSettings = false);
+    /** Only turns the watch face over when upside down. Auto rotate goes first if both are on. */
+    void setWatchFaceAutoFlip(bool enabled);
+    bool getWatchFaceAutoFlip();
     void setWatchFaceIndex(int index);
     int getWatchFaceIndex();
 
@@ -285,6 +288,7 @@ private:
     bool _time_hms_initialized = false;
     ButtonConfig _btn_config;
     bool _watch_face_auto_rotate = true;
+    bool _watch_face_auto_flip   = false;
     int _watch_face_index        = 0;
     int _countdown_seconds       = 60;
     bool _countdown_hourglass    = false;

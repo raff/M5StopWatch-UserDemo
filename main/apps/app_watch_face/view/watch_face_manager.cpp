@@ -55,12 +55,14 @@ WatchFaceManager::WatchFaceManager()
     : _caps(GetHAL().getMooncakeDisplay().Caps()),
       _strip(size_t(_caps.width) * StripRows),
       _list(_commands.data(), _commands.size()),
-      _compositor(GetHAL().getMooncakeDisplay(), _rasterizer,
+      _display(GetHAL().getMooncakeDisplay()),
+      _compositor(_display, _rasterizer,
                   {.mode              = RenderMode::kPartialStrip,
                    .primary_surface   = {_strip.data(), _caps.width, StripRows, _caps.width, _caps.format},
                    .prev_cmd_storage  = _previous.data(),
                    .prev_cmd_capacity = _previous.size()}),
       _auto_rotate(GetHAL().getWatchFaceAutoRotate(true)),
+      _auto_flip(!_auto_rotate && GetHAL().getWatchFaceAutoFlip()),
       _next_index(std::clamp(GetHAL().getWatchFaceIndex(), 0, FaceCount - 1))
 {
     _rasterizer.SetVectorScratch({_vector_scratch.data(), sizeof(_vector_scratch)});
@@ -72,13 +74,20 @@ void WatchFaceManager::update()
     const auto now = hal.millis();
     if (_auto_rotate) updateOrientation(now);
     bool redraw = hal.refreshMooncakeFrameIfNeeded(_compositor);
+    if (_auto_flip && _flip.update(now, _pressed)) {
+        _display.setFlipped(_flip.flipped());
+        _compositor.InvalidateAll();
+        redraw = true;
+    }
     if (redraw) {
         _pressed          = false;
         _wait_for_release = true;
     }
     if (_face && _next_index < 0) {
         const auto touch = hal.getTouchPoint();
-        redraw |= updateGesture(touch.num > 0, {int16_t(touch.x), int16_t(touch.y)}, now);
+        Point point{int16_t(touch.x), int16_t(touch.y)};
+        if (_flip.flipped()) point = {int16_t(_caps.width - 1 - point.x), int16_t(_caps.height - 1 - point.y)};
+        redraw |= updateGesture(touch.num > 0, point, now);
     }
     if (_next_index >= 0) {
         switchFace(_next_index, now);
