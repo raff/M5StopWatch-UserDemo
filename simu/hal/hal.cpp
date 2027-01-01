@@ -145,9 +145,23 @@ bool Hal::saveAlarmStorage(const AlarmStorageSnapshot& snapshot)
     return true;
 }
 
-bool Hal::loadBadgeImage(mcui::render::OwnedSurface&, mcui::render::PixelFormat, int)
+bool Hal::loadBadgeImage(mcui::render::OwnedSurface&, mcui::render::PixelFormat, int, bool)
 {
     return false;
+}
+
+void Hal::rememberBadgeImage()
+{
+}
+
+void Hal::setBadgeSlideShow(bool enabled)
+{
+    _badge_slide_show = enabled;
+}
+
+bool Hal::getBadgeSlideShow()
+{
+    return _badge_slide_show;
 }
 
 void Hal::setBadgeEditOverWifi(bool enabled)

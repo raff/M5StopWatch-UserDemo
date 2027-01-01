@@ -32,6 +32,10 @@ private:
     static constexpr int StripRows            = 16;
     static constexpr std::size_t CommandCount = 26;
 
+    void showImage(int direction, bool remember = true);
+    void toggleSlideShow(uint32_t now);
+    void updateGestures(const mcui::core::InputEvent* input, uint32_t now);
+    void updateSlideShow(uint32_t now);
     void render();
 
     const mcui::render::DisplayCaps _caps;
@@ -46,6 +50,12 @@ private:
     uint32_t _last_update   = 0;
     bool _has_image         = false;
     uint32_t _image_version = 0;
+    bool _slide_show        = false;
+    uint32_t _image_at      = 0;
+    bool _tapped            = false;
+    uint32_t _tapped_at     = 0;
+    bool _has_notice        = false;
+    uint32_t _notice_at     = 0;
     // HTTP callbacks report status while the app task handles the exit dialog.
     std::mutex _mutex;
 

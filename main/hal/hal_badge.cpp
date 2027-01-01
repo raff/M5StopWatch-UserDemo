@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 #include <sys/stat.h>
@@ -28,6 +29,7 @@ namespace {
 constexpr const char* _badge_dir            = "/spiflash/badge";
 constexpr const char* _active_slot_file     = "/spiflash/badge/active_slot.txt";
 constexpr const char* _edit_over_wifi_key   = "badge_wifi";
+constexpr const char* _slide_show_key       = "badge_slides";
 constexpr std::size_t _max_badge_slot_count = 6;
 constexpr std::string_view _jpeg_extensions[]{"jpg", "jpeg"};
 
@@ -48,6 +50,9 @@ public:
 };
 
 BadgeAllocator badge_allocator;
+
+// Last loaded slot, until it is saved as the active one.
+std::optional<std::size_t> unsaved_slot;
 
 std::string slot_image_path(std::size_t slot, std::string_view extension)
 {
@@ -244,7 +249,6 @@ bool load_badge_slot(OwnedSurface& image, PixelFormat format, std::size_t slot)
         return false;
     }
     image = std::move(candidate);
-    persist_active_slot(slot);
     mclog::tagInfo(_tag, "load badge image from {}, slot={}", path, slot);
     return true;
 }
@@ -392,21 +396,53 @@ bool save_badge_upload(const badge::config_ap::UploadRequest& request, std::stri
 
 }  // namespace
 
-bool Hal::loadBadgeImage(OwnedSurface& image, PixelFormat format, int direction)
+bool Hal::loadBadgeImage(OwnedSurface& image, PixelFormat format, int direction, bool remember)
 {
-    const int active = read_active_slot();
+    if (direction == 0) unsaved_slot.reset();
+    const int active = unsaved_slot ? *unsaved_slot : read_active_slot();
     const int slots  = _max_badge_slot_count;
-    if (direction == 0 && load_badge_slot(image, format, active)) return true;
+
+    const auto load = [&](int slot) {
+        if (!load_badge_slot(image, format, slot)) return false;
+        unsaved_slot = slot;
+        if (remember) rememberBadgeImage();
+        return true;
+    };
+    if (direction == 0 && load(active)) return true;
 
     for (int step = 0; step < slots; ++step) {
         // On open select the saved slot then scan from the beginning. A/B wrap from the saved slot.
         const int slot = direction == 0 ? step : (active + direction * (step + 1) + slots) % slots;
         if (slot == active && direction == 0) continue;
-        if (load_badge_slot(image, format, slot)) return true;
+        if (slot == active && image.View().Valid()) {
+            // It is the only image and already loaded.
+            if (remember) rememberBadgeImage();
+            return true;
+        }
+        if (load(slot)) return true;
     }
 
     image.Destroy();
     return false;
+}
+
+void Hal::rememberBadgeImage()
+{
+    if (!unsaved_slot) return;
+    if (*unsaved_slot != read_active_slot()) persist_active_slot(*unsaved_slot);
+    unsaved_slot.reset();
+}
+
+void Hal::setBadgeSlideShow(bool enabled)
+{
+    Settings settings(std::string(Hal::SettingsNs), true);
+    settings.SetBool(_slide_show_key, enabled);
+}
+
+bool Hal::getBadgeSlideShow()
+{
+    Settings settings(std::string(Hal::SettingsNs), false);
+    return settings.GetBool(_slide_show_key, false);
 }
 
 void Hal::setBadgeEditOverWifi(bool enabled)

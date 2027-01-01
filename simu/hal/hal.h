@@ -247,7 +247,13 @@ public:
     }
 
     /* ---------------------------------- Badge --------------------------------- */
-    bool loadBadgeImage(mcui::render::OwnedSurface& image, mcui::render::PixelFormat format, int direction);
+    /** Direction 0 loads the saved image, 1 and -1 the one next to the last loaded. */
+    bool loadBadgeImage(mcui::render::OwnedSurface& image, mcui::render::PixelFormat format, int direction,
+                        bool remember = true);
+    /** Saves the last loaded image as the one to open with. */
+    void rememberBadgeImage();
+    void setBadgeSlideShow(bool enabled);
+    bool getBadgeSlideShow();
     /** Off: the badge editor is only reachable over USB. */
     void setBadgeEditOverWifi(bool enabled);
     bool getBadgeEditOverWifi();
@@ -281,6 +287,7 @@ private:
     bool _countdown_hourglass    = false;
     std::string _last_app;
     bool _badge_edit_over_wifi = true;
+    bool _badge_slide_show     = false;
     int _bl_brightness         = 80;
     int _spk_volume            = 60;
 

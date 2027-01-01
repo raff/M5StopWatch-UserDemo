@@ -47,6 +47,8 @@ void AppBadge::onRunning()
 
     if (_badge_view->update()) {
         mclog::info("start badge edit mode");
+        // The editor marks the saved image, which a slide show has left behind.
+        GetHAL().rememberBadgeImage();
         _badge_view->showEditorMessage("");
         // The editor blocks this loop, so it polls the input itself. A click asks before closing the editor, holding
         // both buttons leaves the app right away.
@@ -77,4 +79,5 @@ void AppBadge::onClose()
     mclog::tagInfo(getAppInfo().name, "on close");
     _key_manager.reset();
     _badge_view.reset();
+    GetHAL().rememberBadgeImage();
 }

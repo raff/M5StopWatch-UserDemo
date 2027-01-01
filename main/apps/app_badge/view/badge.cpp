@@ -25,6 +25,9 @@ constexpr auto ConfirmText      = Color::FromHex(0x0f5831);
 constexpr auto Cancel           = Color::FromHex(0x515151);
 constexpr int16_t LabelWidth    = 320;
 constexpr int PressTransitionMs = 80;
+constexpr uint32_t DoubleTapMs  = 400;
+constexpr uint32_t SlideShowMs  = 10000;
+constexpr uint32_t NoticeMs     = 1500;
 constexpr std::size_t TextBytes = sizeof(DrawCmd::payload.text.text) - 1;
 constexpr std::size_t MaxLines  = 8;
 
@@ -121,7 +124,10 @@ namespace view {
 
 BadgeView::BadgeView()
     : _caps(GetHAL().getMooncakeDisplay().Caps()),
-      _gesture({_caps.width, _caps.height}, {.drag_threshold_px = 10, .long_press_ms = 400}),
+      _gesture(
+          {_caps.width, _caps.height},
+          {.drag_threshold_px = 10, .long_press_ms = 400, .swipe_min_distance_px = 60, .swipe_max_duration_ms = 1000}),
+      _slide_show(GetHAL().getBadgeSlideShow()),
       _strip(_caps.width * StripRows),
       _list(_commands.data(), _commands.size()),
       _compositor(GetHAL().getMooncakeDisplay(), _rasterizer,
@@ -142,9 +148,65 @@ void BadgeView::loadImage(int direction)
         _press_progress = {};
         _gesture.Reset();
     }
-    _has_image = GetHAL().loadBadgeImage(_image, _caps.format, direction);
+    showImage(direction);
+}
+
+void BadgeView::showImage(int direction, bool remember)
+{
+    _has_image = GetHAL().loadBadgeImage(_image, _caps.format, direction, remember);
+    _image_at  = GetHAL().millis();
     ++_image_version;
     render();
+}
+
+void BadgeView::toggleSlideShow(uint32_t now)
+{
+    _slide_show = !_slide_show;
+    GetHAL().setBadgeSlideShow(_slide_show);
+    if (!_slide_show) GetHAL().rememberBadgeImage();
+    _image_at   = now;
+    _has_notice = true;
+    _notice_at  = now;
+    render();
+}
+
+void BadgeView::updateGestures(const mcui::core::InputEvent* input, uint32_t now)
+{
+    using namespace mcui::core;
+
+    GestureEvent events[4]{};
+    const auto count = input ? _gesture.ProcessPointer(*input, events, std::size(events)) : 0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& event = events[i];
+        if (event.type == GestureType::kTap) {
+            const bool again = _tapped && now - _tapped_at <= DoubleTapMs;
+            _tapped          = !again;
+            _tapped_at       = now;
+            if (again && _has_image) toggleSlideShow(now);
+        } else if (event.type == GestureType::kSwipe || event.type == GestureType::kEdgeSwipe) {
+            _tapped = false;
+            if (event.direction == SwipeDirection::kLeft) showImage(1);
+            if (event.direction == SwipeDirection::kRight) showImage(-1);
+        }
+    }
+
+    // At the threshold Tick emits progress followed by the long-press event.
+    if (_gesture.Tick(now, events, std::size(events)) == 2 && events[1].type == GestureType::kLongPress) {
+        _gesture.Reset();
+        _tapped     = false;
+        _confirming = true;
+        render();
+    }
+}
+
+void BadgeView::updateSlideShow(uint32_t now)
+{
+    if (_has_notice && now - _notice_at >= NoticeMs) {
+        _has_notice = false;
+        render();
+    }
+    // Saving every slide would wear the flash. The image is saved when the show stops.
+    if (_slide_show && _has_image && !_touch_down && now - _image_at >= SlideShowMs) showImage(1, false);
 }
 
 bool BadgeView::update()
@@ -174,14 +236,8 @@ bool BadgeView::update()
 
     if (!_confirming) {
         if (_editing) return false;
-        if (has_input) _gesture.ProcessPointer(input, nullptr, 0);
-        // At the threshold Tick emits progress followed by the long-press event.
-        GestureEvent events[2]{};
-        if (_gesture.Tick(now, events, std::size(events)) == 2 && events[1].type == GestureType::kLongPress) {
-            _gesture.Reset();
-            _confirming = true;
-            render();
-        }
+        updateGestures(has_input ? &input : nullptr, now);
+        if (!_confirming) updateSlideShow(GetHAL().millis());
         return false;
     }
 
@@ -200,6 +256,7 @@ bool BadgeView::update()
             _confirming     = false;
             _buttons        = {};
             _press_progress = {};
+            _image_at       = now;
             if (!accept) render();
             return accept;
         }
@@ -242,6 +299,11 @@ void BadgeView::render()
         canvas.BlitSurface(2, image, {bounds.x, bounds.y}, _image_version);
     } else {
         draw_message(canvas, screen, "Tap and hold to change image", Hint);
+    }
+    if (_has_notice && !_editing && !_confirming) {
+        const auto notice = centered(screen, 230, 56, 0, 130);
+        canvas.RoundRect(24, notice, notice.height / 2, Panel, 2, Border);
+        draw_label(canvas, 25, notice, _slide_show ? "Slide show on" : "Slide show off", White);
     }
 
     if (_confirming) {
