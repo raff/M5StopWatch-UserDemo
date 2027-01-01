@@ -6,8 +6,7 @@
 #pragma once
 
 #include <array>
-#include <cstdlib>
-#include <memory>
+#include <apps/common/auto_flip.h>
 #include <mooncake_ui/core/behaviors.h>
 #include <mooncake_ui/render/owned_surface.h>
 #include <mooncake_ui/render/software_rasterizer.h>
@@ -33,8 +32,6 @@ private:
     void toggleSlideShow(uint32_t now);
     void updateGestures(const mcui::core::InputEvent* input, uint32_t now);
     void updateSlideShow(uint32_t now);
-    void updateOrientation(uint32_t now);
-    bool renderFlipped();
     void render(bool editor = false, std::string_view message = {});
 
     const mcui::render::DisplayCaps _caps;
@@ -54,12 +51,6 @@ private:
     bool _has_notice        = false;
     uint32_t _notice_at     = 0;
     const bool _auto_flip;
-    bool _flipped          = false;
-    bool _turning          = false;
-    uint32_t _turning_at   = 0;
-    uint32_t _imu_at       = 0;
-    uint32_t _flip_version = 0;
-    std::unique_ptr<uint16_t, decltype(&std::free)> _flip_pixels{nullptr, std::free};
     // AP setup and HTTP callbacks may both report status during the session.
     std::mutex _editor_mutex;
 
@@ -69,6 +60,8 @@ private:
     std::array<mcui::render::DrawCmd, CommandCount> _previous{};
     mcui::render::DisplayList _list;
     mcui::render::SoftwareRasterizer _rasterizer;
+    FlipDetector _flip;
+    FlipDisplay _display;
     mcui::render::Compositor _compositor;
 };
 
