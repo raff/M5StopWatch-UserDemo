@@ -155,6 +155,11 @@ void BadgeView::showImage(int direction, bool remember)
 {
     _has_image = GetHAL().loadBadgeImage(_image, _caps.format, direction, remember);
     _image_at  = GetHAL().millis();
+    if (_image_version == 0 && _has_image && _slide_show) {
+        // Opened with the slide show on.
+        _has_notice = true;
+        _notice_at  = _image_at;
+    }
     ++_image_version;
     render();
 }
