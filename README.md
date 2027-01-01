@@ -31,6 +31,8 @@ If the watch is turned off while an app is open, it starts in that app again. Ho
 ## Badge images
 Swipe left or right, or press a button, to change the image. Double tap to start or stop a slide show, which changes the image every 10 seconds. The watch remembers whether it was on.
 
+The image turns over when the watch hangs upside down. Turn this off in **Settings → Device → Badge → Auto Flip**.
+
 ## Badge editor over USB
 While the Badge app is in edit mode the watch is also a USB network adapter (CDC-NCM), so images can be uploaded without joining its Wi-Fi. Connect the USB-C port to a computer and open <http://192.168.7.1>. No drivers are needed on macOS or Linux, and the computer keeps its normal internet connection.
 

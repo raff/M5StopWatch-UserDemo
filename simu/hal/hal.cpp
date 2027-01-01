@@ -164,6 +164,16 @@ bool Hal::getBadgeSlideShow()
     return _badge_slide_show;
 }
 
+void Hal::setBadgeAutoFlip(bool enabled)
+{
+    _badge_auto_flip = enabled;
+}
+
+bool Hal::getBadgeAutoFlip()
+{
+    return _badge_auto_flip;
+}
+
 void Hal::setBadgeEditOverWifi(bool enabled)
 {
     _badge_edit_over_wifi = enabled;

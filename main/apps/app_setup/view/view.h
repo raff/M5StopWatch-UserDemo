@@ -93,6 +93,7 @@ private:
     Hal::ButtonConfig _applied_config{};
     bool _watch_face_auto_rotate = true;
     bool _badge_edit_over_wifi   = true;
+    bool _badge_auto_flip        = true;
     uint32_t _about_progress     = 0;
     uint32_t _next_progress_tick = 0;
     int _pending_burst_steps     = 0;

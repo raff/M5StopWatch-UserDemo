@@ -32,6 +32,7 @@ constexpr auto OkId                = HashId("settings-ok");
 constexpr auto WifiSwitchId        = HashId("settings-wifi-enabled");
 constexpr auto AutoRotateSwitchId  = HashId("settings-watch-face-auto-rotate");
 constexpr auto BadgeWifiSwitchId   = HashId("settings-badge-edit-over-wifi");
+constexpr auto BadgeFlipSwitchId   = HashId("settings-badge-auto-flip");
 constexpr auto TouchTestOkId       = HashId("settings-touch-test-ok");
 constexpr int16_t ButtonWidth      = 374;
 constexpr int16_t MenuButtonHeight = 119;
@@ -224,6 +225,7 @@ void SettingsView::open(Page page)
         _watch_face_auto_rotate = hal.getWatchFaceAutoRotate(true);
     } else if (page == Page::Badge) {
         _badge_edit_over_wifi = hal.getBadgeEditOverWifi();
+        _badge_auto_flip      = hal.getBadgeAutoFlip();
     } else if (page == Page::Wifi) {
         _wifi_status    = hal.getWifiStatus();
         _last_wifi_poll = hal.millis();
@@ -641,19 +643,27 @@ bool SettingsView::drawDevice(PageBuilder& page, mcui::render::Canvas& canvas)
         }
         page.Spacer(343 - PressOverflow - 276);
     } else if (_page == Page::WatchFace || _page == Page::Badge) {
+        const auto row = [&](const char* text, mcui::core::WidgetId id, bool* value) {
+            page.HStack({.gap = 0, .height = 44}, [&] {
+                page.Spacer(_caps.width / 2 - 151);
+                page.Label({.text = text, .width = 222, .height = 44});
+                page.Switch({.id = id, .value = Binding<bool>::FromPointer(value), .width = 80, .height = 44});
+            });
+        };
         const bool badge = _page == Page::Badge;
         label(canvas, 1120, centered_box(_caps.width, 52, ButtonWidth, 40), badge ? "Badge" : "Watch Face",
               LauncherTitleFont, White, true);
-        page.Spacer(178);
-        page.HStack({.gap = 0, .height = 44}, [&] {
-            page.Spacer(_caps.width / 2 - 151);
-            page.Label({.text = badge ? "Edit over Wi-Fi" : "Auto Rotate", .width = 222, .height = 44});
-            page.Switch({.id    = badge ? BadgeWifiSwitchId : AutoRotateSwitchId,
-                         .value = Binding<bool>::FromPointer(badge ? &_badge_edit_over_wifi : &_watch_face_auto_rotate),
-                         .width = 80,
-                         .height = 44});
-        });
-        page.Spacer(343 - PressOverflow - 222);
+        if (badge) {
+            page.Spacer(132);
+            row("Auto Flip", BadgeFlipSwitchId, &_badge_auto_flip);
+            page.Spacer(46);
+            row("Edit over Wi-Fi", BadgeWifiSwitchId, &_badge_edit_over_wifi);
+            page.Spacer(343 - PressOverflow - 266);
+        } else {
+            page.Spacer(178);
+            row("Auto Rotate", AutoRotateSwitchId, &_watch_face_auto_rotate);
+            page.Spacer(343 - PressOverflow - 222);
+        }
     } else {
         page.Spacer(SliderY);
         page.HStack({.gap = 0, .height = SliderHeight}, [&] {
@@ -704,7 +714,10 @@ void SettingsView::applyDeviceSetting(bool save)
         // The watch face reads the flag when it opens, so only the confirmed value matters.
         if (save) hal.setWatchFaceAutoRotate(_watch_face_auto_rotate, true);
     } else if (_page == Page::Badge) {
-        if (save) hal.setBadgeEditOverWifi(_badge_edit_over_wifi);
+        if (save) {
+            hal.setBadgeEditOverWifi(_badge_edit_over_wifi);
+            hal.setBadgeAutoFlip(_badge_auto_flip);
+        }
     } else if (save || _applied_level != int(_level)) {
         if (_page == Page::Brightness)
             hal.setBackLightBrightness(int(_level), save);
