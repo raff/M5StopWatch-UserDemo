@@ -25,6 +25,9 @@ idf.py -DIDF_TARGET=esp32s3 build
 idf.py flash
 ```
 
+## Badge images
+Swipe left or right, or press a button, to change the image.
+
 ## FluidBox Integration
 With genuine thanks to [omiya-bonsai](https://github.com/omiya-bonsai) for the open-source "FluidBox" fluid simulation demo for the M5Stack Stopwatch.
 Incorporated into the *M5StopWatch-UserDemo* project by [Simon J. Stuart](https://github.com/LK-Simon)

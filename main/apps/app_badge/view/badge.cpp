@@ -121,7 +121,9 @@ namespace view {
 
 BadgeView::BadgeView()
     : _caps(GetHAL().getMooncakeDisplay().Caps()),
-      _gesture({_caps.width, _caps.height}, {.drag_threshold_px = 10, .long_press_ms = 400}),
+      _gesture(
+          {_caps.width, _caps.height},
+          {.drag_threshold_px = 10, .long_press_ms = 400, .swipe_min_distance_px = 60, .swipe_max_duration_ms = 1000}),
       _strip(_caps.width * StripRows),
       _list(_commands.data(), _commands.size()),
       _compositor(GetHAL().getMooncakeDisplay(), _rasterizer,
@@ -137,6 +139,28 @@ void BadgeView::loadImage(int direction)
     _has_image = GetHAL().loadBadgeImage(_image, _caps.format, direction);
     ++_image_version;
     render();
+}
+
+void BadgeView::updateGestures(const mcui::core::InputEvent* input, uint32_t now)
+{
+    using namespace mcui::core;
+
+    GestureEvent events[4]{};
+    const auto count = input ? _gesture.ProcessPointer(*input, events, std::size(events)) : 0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& event = events[i];
+        if (event.type == GestureType::kSwipe || event.type == GestureType::kEdgeSwipe) {
+            if (event.direction == SwipeDirection::kLeft) loadImage(1);
+            if (event.direction == SwipeDirection::kRight) loadImage(-1);
+        }
+    }
+
+    // At the threshold Tick emits progress followed by the long-press event.
+    if (_gesture.Tick(now, events, std::size(events)) == 2 && events[1].type == GestureType::kLongPress) {
+        _gesture.Reset();
+        _confirming = true;
+        render();
+    }
 }
 
 bool BadgeView::update()
@@ -164,14 +188,7 @@ bool BadgeView::update()
     _last_update = now;
 
     if (!_confirming) {
-        if (has_input) _gesture.ProcessPointer(input, nullptr, 0);
-        // At the threshold Tick emits progress followed by the long-press event.
-        GestureEvent events[2]{};
-        if (_gesture.Tick(now, events, std::size(events)) == 2 && events[1].type == GestureType::kLongPress) {
-            _gesture.Reset();
-            _confirming = true;
-            render();
-        }
+        updateGestures(has_input ? &input : nullptr, now);
         return false;
     }
 

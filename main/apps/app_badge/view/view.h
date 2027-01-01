@@ -27,6 +27,7 @@ private:
     static constexpr int StripRows            = 16;
     static constexpr std::size_t CommandCount = 26;
 
+    void updateGestures(const mcui::core::InputEvent* input, uint32_t now);
     void render(bool editor = false, std::string_view message = {});
 
     const mcui::render::DisplayCaps _caps;
