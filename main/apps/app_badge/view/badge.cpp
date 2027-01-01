@@ -6,10 +6,14 @@
 #include "view.h"
 
 #include <algorithm>
+#include <cmath>
 #include <hal/hal.h>
 #include <UiMontserrat24.h>
 #include <LauncherTitleFont.h>
 #include <mooncake_ui/render/canvas.h>
+#ifdef ESP_PLATFORM
+#include <esp_heap_caps.h>
+#endif
 
 namespace {
 
@@ -28,6 +32,10 @@ constexpr int PressTransitionMs = 80;
 constexpr uint32_t DoubleTapMs  = 400;
 constexpr uint32_t SlideShowMs  = 10000;
 constexpr uint32_t NoticeMs     = 1500;
+constexpr uint32_t ImuPollMs    = 50;
+constexpr uint32_t TurnHoldMs   = 300;
+constexpr float MinTilt         = 0.5f;    // In g. Less is too close to lying flat to tell.
+constexpr float TurnCosine      = 0.866f;  // Turns within 30 degrees of straight up or down, and stays in between.
 constexpr std::size_t TextBytes = sizeof(DrawCmd::payload.text.text) - 1;
 constexpr std::size_t MaxLines  = 8;
 
@@ -128,6 +136,7 @@ BadgeView::BadgeView()
           {_caps.width, _caps.height},
           {.drag_threshold_px = 10, .long_press_ms = 400, .swipe_min_distance_px = 60, .swipe_max_duration_ms = 1000}),
       _slide_show(GetHAL().getBadgeSlideShow()),
+      _auto_flip(GetHAL().getBadgeAutoFlip()),
       _strip(_caps.width * StripRows),
       _list(_commands.data(), _commands.size()),
       _compositor(GetHAL().getMooncakeDisplay(), _rasterizer,
@@ -206,6 +215,31 @@ void BadgeView::updateSlideShow(uint32_t now)
     if (_slide_show && _has_image && !_touch_down && now - _image_at >= SlideShowMs) showImage(1, false);
 }
 
+void BadgeView::updateOrientation(uint32_t now)
+{
+    if (!_auto_flip || now - _imu_at < ImuPollMs) return;
+    _imu_at = now;
+
+    auto& hal = GetHAL();
+    hal.updateImuData();
+    const auto imu       = hal.getImuData();
+    const auto magnitude = std::hypot(imu.accelX, imu.accelY);
+    const float down     = imu.accelY * (_flipped ? -1 : 1);
+    // Not while touching either, as it would move what is under the finger.
+    if (!std::isfinite(magnitude) || magnitude < MinTilt || down < TurnCosine * magnitude || _touch_down) {
+        _turning = false;
+        return;
+    }
+    if (!_turning) {
+        _turning    = true;
+        _turning_at = now;
+    }
+    if (now - _turning_at < TurnHoldMs) return;
+    _turning = false;
+    _flipped = !_flipped;
+    render();
+}
+
 bool BadgeView::update()
 {
     using namespace mcui::core;
@@ -217,8 +251,13 @@ bool BadgeView::update()
         _press_progress = {};
         render();
     }
-    const auto touch     = GetHAL().getTouchPoint();
-    const Point point    = touch.num > 0 ? Point{int16_t(touch.x), int16_t(touch.y)} : _touch;
+    updateOrientation(GetHAL().millis());
+    const auto touch = GetHAL().getTouchPoint();
+    Point point      = _touch;
+    if (touch.num > 0) {
+        point = {int16_t(touch.x), int16_t(touch.y)};
+        if (_flipped) point = {int16_t(_caps.width - 1 - point.x), int16_t(_caps.height - 1 - point.y)};
+    }
     const auto now       = GetHAL().millis();
     const bool has_input = touch.num > 0 || _touch_down;
     const auto type      = touch.num == 0 ? InputEventType::kPointerUp
@@ -269,6 +308,29 @@ void BadgeView::showEditorMessage(std::string_view message)
     render(true, message);
 }
 
+bool BadgeView::renderFlipped()
+{
+    const auto count = std::size_t(_caps.width) * _caps.height;
+    if (!_flip_pixels) {
+#ifdef ESP_PLATFORM
+        _flip_pixels.reset(
+            static_cast<uint16_t*>(heap_caps_malloc(count * sizeof(uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
+#else
+        _flip_pixels.reset(static_cast<uint16_t*>(std::malloc(count * sizeof(uint16_t))));
+#endif
+    }
+    const Surface surface{_flip_pixels.get(), _caps.width, _caps.height, _caps.width, _caps.format};
+    if (!_flip_pixels || RenderToSurface(_rasterizer, surface, _list, Black) != RenderStatus::kOk) return false;
+    std::reverse(_flip_pixels.get(), _flip_pixels.get() + count);
+
+    _list.Clear();
+    mcui::render::Canvas canvas(_list, {0, 0, _caps.width, _caps.height});
+    canvas.BlitSurface(
+        26, SurfaceView::FromRgb565(_flip_pixels.get(), _caps.width, _caps.height, _caps.width, _caps.format), {0, 0},
+        ++_flip_version);
+    return true;
+}
+
 void BadgeView::render(bool editor, std::string_view message)
 {
     const Rect screen{0, 0, _caps.width, _caps.height};
@@ -304,6 +366,7 @@ void BadgeView::render(bool editor, std::string_view message)
             draw_label(canvas, 8, cancel, "Cancel", pressed_color(White, _press_progress[1]));
         }
     }
+    if (_flipped && !renderFlipped()) _flipped = false;
     _compositor.RenderFrame(_list);
 }
 

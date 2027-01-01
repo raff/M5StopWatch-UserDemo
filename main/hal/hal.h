@@ -230,6 +230,9 @@ public:
     void rememberBadgeImage();
     void setBadgeSlideShow(bool enabled);
     bool getBadgeSlideShow();
+    /** Turns the badge over when the watch hangs upside down. */
+    void setBadgeAutoFlip(bool enabled);
+    bool getBadgeAutoFlip();
     void startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog);
 
     /* ---------------------------------- Guide --------------------------------- */

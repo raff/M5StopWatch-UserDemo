@@ -29,6 +29,7 @@ namespace {
 constexpr const char* _badge_dir            = "/spiflash/badge";
 constexpr const char* _active_slot_file     = "/spiflash/badge/active_slot.txt";
 constexpr const char* _slide_show_key       = "badge_slides";
+constexpr const char* _auto_flip_key        = "badge_flip";
 constexpr std::size_t _max_badge_slot_count = 6;
 constexpr std::string_view _jpeg_extensions[]{"jpg", "jpeg"};
 
@@ -442,6 +443,18 @@ bool Hal::getBadgeSlideShow()
 {
     Settings settings(std::string(Hal::SettingsNs), false);
     return settings.GetBool(_slide_show_key, false);
+}
+
+void Hal::setBadgeAutoFlip(bool enabled)
+{
+    Settings settings(std::string(Hal::SettingsNs), true);
+    settings.SetBool(_auto_flip_key, enabled);
+}
+
+bool Hal::getBadgeAutoFlip()
+{
+    Settings settings(std::string(Hal::SettingsNs), false);
+    return settings.GetBool(_auto_flip_key, true);
 }
 
 void Hal::startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog)

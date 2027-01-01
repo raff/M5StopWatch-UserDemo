@@ -164,6 +164,16 @@ bool Hal::getBadgeSlideShow()
     return _badge_slide_show;
 }
 
+void Hal::setBadgeAutoFlip(bool enabled)
+{
+    _badge_auto_flip = enabled;
+}
+
+bool Hal::getBadgeAutoFlip()
+{
+    return _badge_auto_flip;
+}
+
 void Hal::startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog)
 {
     onLog("start badge edit mode via AP");

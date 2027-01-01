@@ -236,6 +236,9 @@ public:
     void rememberBadgeImage();
     void setBadgeSlideShow(bool enabled);
     bool getBadgeSlideShow();
+    /** Turns the badge over when the watch hangs upside down. */
+    void setBadgeAutoFlip(bool enabled);
+    bool getBadgeAutoFlip();
     void startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog);
 
     /* ---------------------------------- Guide --------------------------------- */
@@ -253,6 +256,7 @@ private:
     bool _time_hms_initialized = false;
     ButtonConfig _btn_config;
     bool _badge_slide_show = false;
+    bool _badge_auto_flip  = true;
     int _bl_brightness     = 80;
     int _spk_volume        = 60;
 
