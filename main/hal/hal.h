@@ -223,7 +223,13 @@ public:
     WifiStatus getWifiStatus();
 
     /* ---------------------------------- Badge --------------------------------- */
-    bool loadBadgeImage(mcui::render::OwnedSurface& image, mcui::render::PixelFormat format, int direction);
+    /** Direction 0 loads the saved image, 1 and -1 the one next to the last loaded. */
+    bool loadBadgeImage(mcui::render::OwnedSurface& image, mcui::render::PixelFormat format, int direction,
+                        bool remember = true);
+    /** Saves the last loaded image as the one to open with. */
+    void rememberBadgeImage();
+    void setBadgeSlideShow(bool enabled);
+    bool getBadgeSlideShow();
     void startBadgeEditModeViaAp(std::function<void(std::string_view)> onLog);
 
     /* ---------------------------------- Guide --------------------------------- */

@@ -26,7 +26,7 @@ idf.py flash
 ```
 
 ## Badge images
-Swipe left or right, or press a button, to change the image.
+Swipe left or right, or press a button, to change the image. Double tap to start or stop a slide show, which changes the image every 10 seconds. The watch remembers whether it was on.
 
 ## FluidBox Integration
 With genuine thanks to [omiya-bonsai](https://github.com/omiya-bonsai) for the open-source "FluidBox" fluid simulation demo for the M5Stack Stopwatch.
